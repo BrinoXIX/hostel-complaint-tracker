@@ -1,6 +1,10 @@
-# Hostel Complaint & Maintenance Tracker
+# RESOLV — Hostel Complaint & Maintenance Tracker
 
-HostelCare is an MCA project for campus maintenance. Students report room problems, wardens dispatch work, and technicians document repairs. A student's one-time rating confirms a fix. The ticket stays Fixed so historical resolution times remain unchanged.
+[Open RESOLV](https://resolv-campus.vercel.app)
+
+Each dashboard includes filterable status cards, expandable repairs, a role guide and an interactive Three.js mascot. Tap the mascot to spin it. The still artwork is used when reduced motion is requested or WebGL is unavailable.
+
+RESOLV is an MCA project for campus maintenance. Students report room problems, wardens dispatch work, and technicians document repairs. A student's one-time rating confirms a fix. The ticket stays Fixed so historical resolution times remain unchanged.
 
 ## Choose a version
 
@@ -124,4 +128,4 @@ Run npm ci in both server and client. Run npm test and npm run build from the re
 
 ## Operational notes
 
-Use platform-level rate limiting in addition to the per-instance login limiter. The browser stores bearer tokens locally. Maintain CSP, use HTTPS, log out on shared devices, and restrict public registration as needed before collecting real student data. Keep scheduled backups and review storage and function quotas. An unclaimed temporary Vercel deployment expires independently of Supabase.
+Use platform-level rate limiting in addition to the per-instance login limiter. The browser stores bearer tokens locally. Maintain CSP, use HTTPS, log out on shared devices, and restrict public registration as needed before collecting real student data. Keep scheduled backups and review storage and function quotas. Vercel builds the main branch automatically for the resolv project.

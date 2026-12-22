@@ -72,29 +72,6 @@ button:disabled {
   background: #ecfaf6;
   border-color: #84bbae;
 }
-.logo {
-  display: grid;
-  place-items: center;
-  background: var(--teal);
-  color: white;
-  width: 42px;
-  height: 42px;
-  border-radius: 12px;
-  box-shadow: 0 3px 6px #14584918;
-}
-.sky {
-  display: grid;
-  justify-items: center;
-  align-items: center;
-  padding: 36px 16px;
-  min-height: 100svh;
-  background:
-    url("./campus.svg") center bottom / 100% auto no-repeat,
-    linear-gradient(#dcf1ef, #faf9ed 76%);
-}
-.sky > div > div > p {
-  color: #435f63;
-}
 .panel,
 dialog {
   background: white;
@@ -198,41 +175,6 @@ code {
 [role="alert"] {
   color: #ae263b;
 }
-header {
-  background: white;
-  border-bottom: 1px solid var(--line);
-}
-.wrap {
-  width: min(1210px, 94%);
-  margin: auto;
-}
-nav a {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  color: #60727a;
-}
-nav svg {
-  width: 18px;
-}
-nav .active {
-  color: var(--teal);
-}
-.metric {
-  display: flex;
-  align-items: center;
-  justify-content: start;
-  padding: 20px;
-  gap: 14px;
-  text-align: left;
-  color: #62717a;
-  font-weight: 500;
-}
-.metric strong {
-  display: block;
-  color: #183138;
-  font-size: 26px;
-}
 .badge {
   display: inline-flex;
   padding: 4px 10px;
@@ -241,49 +183,10 @@ nav .active {
   font-weight: 600;
   white-space: nowrap;
 }
-.metric span {
-  padding: 12px;
-  border-radius: 14px;
-}
-.s0 {
-  background: #fff2d9;
-  color: #945510;
-}
-.s1 {
-  background: #e7f1ff;
-  color: #285ba5;
-}
-.s2 {
-  background: #def6eb;
-  color: #08704e;
-}
 .filter {
   width: auto;
   flex: 1;
   min-width: 128px;
-}
-table {
-  width: 100%;
-  font-size: 13px;
-  text-align: left;
-  overflow-wrap: anywhere;
-}
-th,
-td {
-  border-block: 1px solid #e6eded;
-  padding: 16px 14px;
-}
-th {
-  background: #f5f9f9;
-  color: #546970;
-  font-weight: 600;
-}
-td:first-child {
-  width: 33%;
-}
-td select {
-  max-width: 180px;
-  font-size: 13px;
 }
 dialog {
   margin: auto;
@@ -307,68 +210,11 @@ dialog::backdrop {
   gap: 4px;
   color: var(--teal);
 }
-@media (max-width: 900px) {
-  table,
-  tbody {
-    display: block;
-  }
-  thead {
-    display: none;
-  }
-  tr {
-    display: flex;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: 12px;
-    padding: 18px;
-    border-top: 1px solid var(--line);
-  }
-  td {
-    border: 0;
-    padding: 0;
-  }
-  td:first-child {
-    width: 100%;
-  }
-  td:last-child {
-    margin-left: auto;
-  }
-  td button {
-    min-height: 36px;
-  }
-}
 @media (max-width: 640px) {
-  .sky {
-    background-size:
-      180% auto,
-      cover;
-    padding: 22px 14px 75px;
-  }
-  .auth {
-    padding: 24px 20px;
-  }
   .demo button {
     padding: 0 4px;
     gap: 4px;
     font-size: 12px;
-  }
-  .metric {
-    padding: 12px 5px;
-    justify-content: center;
-    text-align: center;
-    font-size: 12px;
-  }
-  .metric span {
-    display: none;
-  }
-  h1 {
-    font-size: 1.6rem;
-  }
-  header .wrap {
-    gap: 10px;
-  }
-  header .logo {
-    display: none;
   }
   input:not([type="file"]),
   textarea,

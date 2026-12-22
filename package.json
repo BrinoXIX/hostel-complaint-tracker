@@ -1,5 +1,5 @@
 {
-  "name": "hostel-complaint-tracker",
+  "name": "resolv",
   "private": true,
   "type": "module",
   "engines": { "node": "24.x" },

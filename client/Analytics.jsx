@@ -1,3 +1,6 @@
+import { ArrowUpRight, Table2, ChartNoAxesCombined } from "lucide-react";
+import { Welcome } from "./Campus";
+import { Link } from "react-router-dom";
 import React, { useState, useEffect } from "react";
 import {
   ResponsiveContainer,
@@ -12,13 +15,33 @@ import {
   Legend,
 } from "recharts";
 import { api, errorText, statuses } from "./api";
-const palette = ["#e9a33d", "#5588cb", "#098576"];
+const palette = ["#ffa954", "#8156fb", "#29ba88"];
 function Chart({ title, rows, average, donut }) {
+  const [numbers, setNumbers] = useState(false);
   return (
     <section className="panel p-5 min-w-0">
-      <h2>{title}</h2>
+      <div className="flex items-center gap-3 justify-between mb-2">
+        <h2>{title}</h2>
+        <button
+          className="round shrink-0"
+          title={numbers ? "Show chart" : "Show values"}
+          aria-label={numbers ? "Show chart" : "Show values"}
+          onClick={() => setNumbers(!numbers)}
+        >
+          {numbers ? <ChartNoAxesCombined size={18} /> : <Table2 size={18} />}
+        </button>
+      </div>
       {!rows.length ? (
         <p className="py-8">No data yet.</p>
+      ) : numbers ? (
+        <dl className="numbers">
+          {rows.map((r) => (
+            <div key={r._id}>
+              <dt>{r._id}</dt>
+              <dd>{average ? r.average.toFixed(1) + " h" : r.count}</dd>
+            </div>
+          ))}
+        </dl>
       ) : (
         <ResponsiveContainer
           width="100%"
@@ -61,7 +84,7 @@ function Chart({ title, rows, average, donut }) {
               <Bar
                 dataKey={average ? "average" : "count"}
                 name={average ? "Hours" : "Complaints"}
-                fill={average ? "#5085bc" : "#128274"}
+                fill={average ? "#784cea" : "#7854f9"}
                 radius={[0, 5, 5, 0]}
                 maxBarSize={22}
               />
@@ -72,7 +95,7 @@ function Chart({ title, rows, average, donut }) {
     </section>
   );
 }
-export default function Analytics() {
+export default function Analytics({ user }) {
   const [data, set] = useState(),
     [error, fail] = useState("");
   useEffect(() => {
@@ -86,8 +109,12 @@ export default function Analytics() {
     data.status.find((x) => x._id === status)?.count || 0;
   return (
     <>
-      <h1>Maintenance analytics</h1>
-      <p className="mb-6">All hostel blocks · All time</p>
+      <Welcome analytics user={user}>
+        <Link className="primary" to="/warden">
+          View complaints <ArrowUpRight size={18} />
+        </Link>
+      </Welcome>
+      <h2 className="my-5">All blocks · All time</h2>
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-5">
         {Object.entries({
           "Total complaints": data.total,

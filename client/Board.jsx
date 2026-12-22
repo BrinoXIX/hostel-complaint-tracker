@@ -1,3 +1,23 @@
+import { Guide, Popup, Welcome } from "./Campus";
+import { useLocation, useNavigate } from "react-router-dom";
+import {
+  ArrowUpRight,
+  ChevronDown,
+  Flag,
+  UserRound,
+  SlidersHorizontal,
+  MapPin,
+  BookOpen,
+  Users,
+  Siren,
+  ChartColumn,
+  Zap,
+  Wifi,
+  Armchair,
+  Droplets,
+  Sparkles,
+  Lightbulb,
+} from "lucide-react";
 import React, { useState, useEffect, useRef } from "react";
 import {
   Plus,
@@ -296,268 +316,469 @@ export default function Board({ user }) {
     setParams({ ...params, [key]: value || undefined, page: 1 });
     setError("");
   }
+  const navigate = useNavigate();
+  function assignSelect(c) {
+    return (
+      <select
+        disabled={busy}
+        aria-label={"Assign " + c.title}
+        value={c.assignedTo?._id || ""}
+        onChange={(e) =>
+          save(
+            api.patch("/complaints/" + c._id + "/assign", {
+              staffId: e.target.value,
+            }),
+          )
+        }
+      >
+        <option disabled value="">
+          Assign staff
+        </option>
+        {staff.map((s) => (
+          <option key={s._id} value={s._id}>
+            {s.name} · {s.specialization}
+          </option>
+        ))}
+      </select>
+    );
+  }
+  const [filters, toggle] = useState(false),
+    [expanded, expand] = useState(""),
+    [box, setBox] = useState("");
+  const current = useLocation();
+  const tickets = () =>
+    document.getElementById("tickets")?.scrollIntoView({ block: "start" });
+  useEffect(() => {
+    if (current.hash === "#tickets") tickets();
+  }, [current]);
+  function focus(values) {
+    setParams({ page: 1, ...values });
+    setNotice("");
+    setError("");
+    setBox("");
+    toggle(false);
+    requestAnimationFrame(tickets);
+  }
+  const shortcuts = student
+    ? [
+        [Star, "Rate repairs", () => focus({ status: "Fixed" })],
+        [MapPin, "Room details", () => setBox("Room details")],
+        [BookOpen, "Reporting guide", () => setBox("Reporting guide")],
+      ]
+    : admin
+      ? [
+          [Users, "Staff directory", () => setBox("Staff directory")],
+          [Siren, "High priority", () => focus({ priority: "High" })],
+          [ChartColumn, "Analytics", () => navigate("/warden/analytics")],
+        ]
+      : [
+          [
+            Siren,
+            "Urgent repairs",
+            () => focus({ priority: "High", status: "In Progress" }),
+          ],
+          [CircleCheck, "Completed jobs", () => focus({ status: "Fixed" })],
+          [BookOpen, "Repair guide", () => setBox("Repair guide")],
+        ];
+  const selected = Object.entries(params).filter(
+    ([key, v]) => !["page", "search"].includes(key) && v,
+  );
+  const label = student
+    ? "My complaints"
+    : admin
+      ? "All complaints"
+      : "My tasks";
   return (
     <>
-      <div className="flex justify-between items-center flex-wrap gap-3 mb-6">
-        <h1>
-          {student
-            ? "My complaints"
-            : admin
-              ? "All complaints"
-              : "My task queue"}
-        </h1>
-        {student && (
+      <Welcome user={user}>
+        {student ? (
           <button className="primary" onClick={() => open("New complaint")}>
-            <Plus size={18} />
+            <Plus size={20} strokeWidth={2.7} />
             New complaint
           </button>
+        ) : admin ? (
+          <button className="primary" onClick={() => focus({ status: "Open" })}>
+            View open complaints <ArrowUpRight size={20} />
+          </button>
+        ) : (
+          <button
+            className="primary"
+            onClick={() => focus({ status: "In Progress" })}
+          >
+            View active jobs <ArrowUpRight size={20} />
+          </button>
         )}
-      </div>
-      <div className="grid grid-cols-3 gap-3 mb-6">
+      </Welcome>
+      <div className="stats">
         {statuses.map((s, i) => {
           const Icon = [Clock3, Wrench, CircleCheck][i];
           return (
             <button
               key={s}
-              className={
-                "panel metric " +
-                (params.status === s ? "ring-2 ring-teal-600" : "")
+              className={"metric m" + i}
+              aria-pressed={params.status === s}
+              onClick={() =>
+                focus({ status: params.status === s ? undefined : s })
               }
-              onClick={() => filter("status", params.status === s ? "" : s)}
             >
-              <span className={"badge s" + i}>
-                <Icon />
+              <span className="statIcon">
+                <Icon size={26} strokeWidth={2.4} />
               </span>
-              <div>
+              <span className="statLabel">
                 {s}
-                <strong>{data?.counts[i] ?? "—"}</strong>
-              </div>
+                <strong>{data?.counts[i] ?? "–"}</strong>
+              </span>
+              <ArrowUpRight className="statArrow" size={22} />
             </button>
           );
         })}
       </div>
-      <section className="panel overflow-hidden">
-        <div className="flex gap-2 flex-wrap p-4">
-          <div className="field grow min-w-44">
-            <Search />
-            <input
-              aria-label="Search"
-              placeholder="Search title or room"
-              maxLength={100}
-              value={params.search || ""}
-              onChange={(e) => filter("search", e.target.value)}
-            />
+      <div className="dashGrid" id="tickets">
+        <section className="panel inbox">
+          <div className="inboxHead">
+            <h2>
+              {label} <span>{data?.total ?? "–"}</span>
+            </h2>
+            <div className="searchBox">
+              <div className="field">
+                <Search />
+                <input
+                  type="search"
+                  aria-label="Search"
+                  placeholder="Search..."
+                  maxLength={100}
+                  value={params.search || ""}
+                  onChange={(e) => filter("search", e.target.value)}
+                />
+              </div>
+              <button
+                className="filterBtn"
+                aria-expanded={filters}
+                onClick={() => toggle(!filters)}
+              >
+                <SlidersHorizontal size={16} />
+                Filters {selected.length || ""}
+              </button>
+            </div>
           </div>
-          {Object.entries({
-            status: statuses,
-            category: categories,
-            priority: priorities,
-            ...(admin ? { block: data?.blocks || [] } : {}),
-          }).map(([key, values]) => (
-            <select
-              className="filter"
-              key={key}
-              aria-label={key}
-              value={params[key] || ""}
-              onChange={(e) => filter(key, e.target.value)}
-            >
-              <option value="">
-                All{" "}
-                {key === "status"
-                  ? "statuses"
-                  : key === "category"
-                    ? "categories"
-                    : key === "priority"
-                      ? "priorities"
-                      : "blocks"}
-              </option>
-              {options(values)}
-            </select>
-          ))}
-          <button
-            className="px-2"
-            onClick={() => {
-              setParams({ page: 1 });
-              setError("");
-              setNotice("");
-            }}
-          >
-            Reset
-          </button>
-        </div>
-        {error && !modal && (
-          <p role="alert" className="p-4">
-            {error}{" "}
-            <button
-              onClick={() => {
-                setError("");
-                refresh((v) => v + 1);
-              }}
-            >
-              Retry
-            </button>
-          </p>
-        )}
-        {notice && (
-          <p role="status" className="bg-teal-50 p-3">
-            {notice}
-          </p>
-        )}
-        <table className={loading ? "opacity-60" : ""}>
-          <thead>
-            <tr>
-              {[
-                "Complaint",
-                "Location",
-                "Priority",
-                "Status",
-                "Assigned to",
-                "Actions",
-              ].map((k) => (
-                <th key={k}>{k}</th>
+          {filters && (
+            <div className="flex gap-2 flex-wrap px-5 pb-4">
+              {Object.entries({
+                status: statuses,
+                category: categories,
+                priority: priorities,
+                ...(admin ? { block: data?.blocks || [] } : {}),
+              }).map(([key, values]) => (
+                <select
+                  className="filter"
+                  key={key}
+                  aria-label={key}
+                  value={params[key] || ""}
+                  onChange={(e) => filter(key, e.target.value)}
+                >
+                  <option value="">
+                    All{" "}
+                    {key === "status"
+                      ? "statuses"
+                      : key === "category"
+                        ? "categories"
+                        : key === "priority"
+                          ? "priorities"
+                          : "blocks"}
+                  </option>
+                  {options(values)}
+                </select>
               ))}
-            </tr>
-          </thead>
-          <tbody>
-            {data?.items.map((c) => (
-              <tr key={c._id}>
-                <td>
-                  <small>
-                    {c.category} ·{" "}
-                    {new Date(c.createdAt).toLocaleDateString("en-GB", {
-                      day: "numeric",
-                      month: "short",
-                      year: "numeric",
-                    })}
-                  </small>
-                  <b className="block my-1">{c.title}</b>
-                  <p>{c.description}</p>
-                  {c.imageUrl && (
-                    <button className="mt-2" onClick={() => open("Photo", c)}>
-                      <Image size={15} />
-                      View photo
-                    </button>
-                  )}
-                  {c.resolutionNote && (
-                    <p className="mt-2 text-teal-800">
-                      Fixed · {new Date(c.resolvedAt).toLocaleDateString()} —{" "}
-                      {c.resolutionNote}
-                    </p>
-                  )}
-                </td>
-                <td>
-                  Block {c.hostelBlock} · Room {c.roomNumber}
-                  {!student && <p>{c.student?.name}</p>}
-                </td>
-                <td>
-                  <span
-                    className={c.priority === "High" ? "text-rose-700" : ""}
+              <button
+                className="px-2"
+                onClick={() => {
+                  setParams({ page: 1 });
+                  setError("");
+                  setNotice("");
+                }}
+              >
+                Reset
+              </button>
+            </div>
+          )}
+          {!filters && selected.length > 0 && (
+            <div className="chips">
+              {selected.map(([key, v]) => (
+                <button key={key} onClick={() => filter(key, "")}>
+                  {v}
+                  <X size={14} />
+                </button>
+              ))}
+            </div>
+          )}
+          {error && !modal && (
+            <p role="alert" className="p-4">
+              {error}{" "}
+              <button
+                onClick={() => {
+                  setError("");
+                  refresh((v) => v + 1);
+                }}
+              >
+                Retry
+              </button>
+            </p>
+          )}
+          {notice && (
+            <p role="status" className="bg-teal-50 p-3">
+              {notice}
+            </p>
+          )}
+          <div className={"ticketList " + (loading ? "opacity-60" : "")}>
+            {data?.items.map((c) => {
+              const Icon = [Wifi, Zap, Droplets, Armchair, Sparkles, Wrench][
+                categories.indexOf(c.category)
+              ];
+              const show = expanded === c._id;
+              return (
+                <article
+                  key={c._id}
+                  className={"ticket " + (show ? "opened" : "")}
+                >
+                  <button
+                    className="ticketMain"
+                    onClick={() => expand(show ? "" : c._id)}
+                    aria-expanded={show}
                   >
-                    {c.priority} <span className="md:hidden">priority</span>
-                  </span>
-                </td>
-                <td>
-                  <span className={"badge s" + statuses.indexOf(c.status)}>
-                    {c.status}
-                  </span>
-                </td>
-                <td>
-                  {admin && c.status !== "Fixed" ? (
-                    <select
-                      disabled={busy}
-                      aria-label={"Assign " + c.title}
-                      value={c.assignedTo?._id || ""}
-                      onChange={(e) =>
-                        save(
-                          api.patch("/complaints/" + c._id + "/assign", {
-                            staffId: e.target.value,
-                          }),
-                        )
+                    <span
+                      className={
+                        "typeIcon type" + categories.indexOf(c.category)
                       }
                     >
-                      <option disabled value="">
-                        Assign staff
-                      </option>
-                      {staff.map((s) => (
-                        <option key={s._id} value={s._id}>
-                          {s.name} · {s.specialization}
-                        </option>
-                      ))}
-                    </select>
-                  ) : (
-                    c.assignedTo?.name || "Unassigned"
+                      <Icon size={23} />
+                    </span>
+                    <span className="titleText">
+                      <b>{c.title}</b>
+                      <small>
+                        {c.category} <i />{" "}
+                        {admin || !student
+                          ? "Block " +
+                            c.hostelBlock +
+                            " · " +
+                            c.roomNumber +
+                            " · "
+                          : ""}
+                        {new Date(c.createdAt).toLocaleDateString("en-GB", {
+                          day: "numeric",
+                          month: "short",
+                          year: "numeric",
+                        })}
+                      </small>
+                    </span>
+                    <span className={"badge s" + statuses.indexOf(c.status)}>
+                      {c.status}
+                    </span>
+                    <ChevronDown className="chev" size={18} />
+                  </button>
+                  {!student && !show && (
+                    <div className="rowFoot">
+                      <span className={"priority " + c.priority}>
+                        {c.priority} priority
+                      </span>
+                      {admin && c.status !== "Fixed" ? (
+                        assignSelect(c)
+                      ) : (
+                        <b>{c.assignedTo?.name || "Unassigned"}</b>
+                      )}
+                    </div>
                   )}
-                </td>
-                <td>
-                  <div className="flex items-center gap-3 flex-wrap">
-                    {c.rating ? (
-                      <span className="text-amber-700">★ {c.rating}/5</span>
-                    ) : student && c.status === "Fixed" ? (
-                      <button onClick={() => open("Confirm repair", c)}>
-                        Rate &amp; confirm
-                      </button>
-                    ) : !student && c.status !== "Fixed" ? (
-                      <button
-                        onClick={() =>
-                          open(
-                            c.status === "Open" ? "Start work" : "Mark fixed",
-                            c,
-                          )
-                        }
-                      >
-                        {c.status === "Open" ? "Start work" : "Mark fixed"}
-                      </button>
-                    ) : null}
-                    {(admin || (student && c.status === "Open")) && (
-                      <button
-                        className="text-rose-600"
-                        aria-label={"Delete " + c.title}
-                        onClick={() => open("Delete complaint", c)}
-                      >
-                        <Trash2 size={17} />
-                      </button>
-                    )}
-                  </div>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-        {!data?.items.length && (
-          <p className="text-center p-8">
-            {loading
-              ? "Loading…"
-              : error
-                ? "List unavailable"
-                : "No matching complaints."}
-          </p>
-        )}
-        {data && (
-          <div className="flex items-center justify-end gap-3 p-4">
-            <p>
-              {data.total} results · Page {params.page}
+                  {show && (
+                    <div className="details">
+                      <p className="desc">{c.description}</p>
+                      <div className="meta">
+                        <span>
+                          <MapPin /> Block {c.hostelBlock} · Room {c.roomNumber}
+                        </span>
+                        <span className={"priority " + c.priority}>
+                          <Flag />
+                          {c.priority} priority
+                        </span>
+                        {!student && (
+                          <span>
+                            <UserRound />
+                            {c.student?.name}
+                          </span>
+                        )}
+                      </div>
+                      <div className="timeline">
+                        {statuses.map((s, i) => (
+                          <span
+                            key={s}
+                            className={
+                              statuses.indexOf(c.status) >= i ? "done" : ""
+                            }
+                          >
+                            {s}
+                          </span>
+                        ))}
+                      </div>
+                      <div className="assigned">
+                        <Wrench size={16} />
+                        Assigned to{" "}
+                        {admin && c.status !== "Fixed" ? (
+                          assignSelect(c)
+                        ) : (
+                          <strong>{c.assignedTo?.name || "Unassigned"}</strong>
+                        )}
+                      </div>
+                      {c.resolutionNote && (
+                        <p className="note">
+                          <b>
+                            Repair note ·{" "}
+                            {new Date(c.resolvedAt).toLocaleDateString()}
+                          </b>
+                          <br />
+                          {c.resolutionNote}
+                        </p>
+                      )}
+                      <div className="actionBar">
+                        {c.imageUrl && (
+                          <button onClick={() => open("Photo", c)}>
+                            <Image size={16} />
+                            View photo
+                          </button>
+                        )}
+                        {c.rating ? (
+                          <span className="text-amber-700">★ {c.rating}/5</span>
+                        ) : student && c.status === "Fixed" ? (
+                          <button onClick={() => open("Confirm repair", c)}>
+                            Rate &amp; confirm
+                          </button>
+                        ) : !student && c.status !== "Fixed" ? (
+                          <button
+                            onClick={() =>
+                              open(
+                                c.status === "Open"
+                                  ? "Start work"
+                                  : "Mark fixed",
+                                c,
+                              )
+                            }
+                          >
+                            {c.status === "Open" ? "Start work" : "Mark fixed"}
+                          </button>
+                        ) : null}
+                        {(admin || (student && c.status === "Open")) && (
+                          <button
+                            className="text-rose-600"
+                            aria-label={"Delete " + c.title}
+                            onClick={() => open("Delete complaint", c)}
+                          >
+                            <Trash2 size={17} />
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                  )}
+                </article>
+              );
+            })}
+          </div>
+          {!data?.items.length && (
+            <p className="text-center p-8">
+              {loading
+                ? "Loading…"
+                : error
+                  ? "List unavailable"
+                  : "No matching complaints."}
             </p>
-            {[-1, 1].map((delta) => (
-              <button
-                key={delta}
-                className="outlineBtn"
-                aria-label={delta < 0 ? "Previous page" : "Next page"}
-                disabled={
-                  loading ||
-                  (delta < 0
-                    ? params.page === 1
-                    : params.page * data.limit >= data.total)
-                }
-                onClick={() =>
-                  setParams({ ...params, page: params.page + delta })
-                }
-              >
-                {delta < 0 ? <ChevronLeft /> : <ChevronRight />}
+          )}
+          {data && (
+            <div className="flex items-center justify-end gap-3 p-4">
+              <p>
+                {data.total} results · Page {params.page}
+              </p>
+              {[-1, 1].map((delta) => (
+                <button
+                  key={delta}
+                  className="outlineBtn"
+                  aria-label={delta < 0 ? "Previous page" : "Next page"}
+                  disabled={
+                    loading ||
+                    (delta < 0
+                      ? params.page === 1
+                      : params.page * data.limit >= data.total)
+                  }
+                  onClick={() =>
+                    setParams({ ...params, page: params.page + delta })
+                  }
+                >
+                  {delta < 0 ? <ChevronLeft /> : <ChevronRight />}
+                </button>
+              ))}
+            </div>
+          )}
+        </section>
+        <aside>
+          <section className="panel shortcuts">
+            <h2>
+              Quick links <Zap size={22} fill="#ffdf44" />
+            </h2>
+            {shortcuts.map(([Icon, title, run]) => (
+              <button key={title} onClick={run}>
+                <span>
+                  <Icon size={19} />
+                </span>
+                {title}
+                <ArrowUpRight size={18} />
               </button>
             ))}
-          </div>
-        )}
-      </section>
+          </section>
+          <button className="tip" onClick={() => setBox("Campus tips")}>
+            <Lightbulb />
+            <b>Campus tip</b>
+            <ArrowUpRight />
+            <p>
+              {student
+                ? "Add a photo so staff can spot the issue faster."
+                : admin
+                  ? "Filter by block to group repairs in the same building."
+                  : "Check room details before heading out."}
+            </p>
+          </button>
+        </aside>
+      </div>
+      {box && (
+        <Popup title={box} close={() => setBox("")}>
+          {box === "Staff directory" ? (
+            <div className="directory">
+              {staff.map((s) => (
+                <div key={s._id}>
+                  <span className="avatar">{s.name[0]}</span>
+                  <b>{s.name}</b>
+                  <p>{s.specialization}</p>
+                </div>
+              ))}
+            </div>
+          ) : box === "Room details" ? (
+            <div className="room">
+              <MapPin size={30} />
+              <h2>
+                Block {user.hostelBlock} · Room {user.roomNumber}
+              </h2>
+              <p>{user.name}</p>
+              <p>{user.email}</p>
+              <button
+                className="primary"
+                onClick={() => {
+                  setBox("");
+                  open("New complaint");
+                }}
+              >
+                <Plus />
+                New complaint
+              </button>
+            </div>
+          ) : (
+            <Guide role={user.role} />
+          )}
+        </Popup>
+      )}
       {modal && (
         <Modal
           {...modal}
