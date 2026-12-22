@@ -1,0 +1,10 @@
+{
+  "name": "hostel-complaint-tracker",
+  "private": true,
+  "type": "module",
+  "engines": { "node": "24.x" },
+  "scripts": {
+    "build": "npm --prefix client run build",
+    "test": "npm --prefix server test"
+  }
+}

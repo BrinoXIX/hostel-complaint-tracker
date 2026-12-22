@@ -1,0 +1,8 @@
+**/.env
+**/.env.*
+**/node_modules
+**/dist
+*.zip
+server/*.test.js
+server/seed.js
+server/provision.js
