@@ -1,3 +1,4 @@
+import { Services } from "./Services";
 import React, { useRef, useEffect, useState } from "react";
 import { Link, NavLink, useLocation } from "react-router-dom";
 import {
@@ -20,22 +21,27 @@ import {
 export function Brand() {
   return (
     <Link to="/" className="wordmark">
-      <img width="44" height="44" src="/icon.svg" alt="" />
+      <img width="44" height="44" src="/resolv.svg" alt="" />
       RESOLV
     </Link>
   );
 }
-export function Mascot({ role = "student" }) {
+export function Toolkit({ role = "student" }) {
   const ref = useRef();
+  const [interactive, enable] = useState(false);
   useEffect(() => {
+    enable(false);
     const canvas = ref.current;
     canvas.style.opacity = "";
     let cancel = false,
       dispose;
     if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
-      import("./mascot")
+      import("./toolkit")
         .then((m) => {
-          if (!cancel) dispose = m.mount(canvas, role);
+          if (!cancel) {
+            dispose = m.mount(canvas, role);
+            enable(true);
+          }
         })
         .catch(() => {});
     }
@@ -47,10 +53,12 @@ export function Mascot({ role = "student" }) {
   return (
     <button
       type="button"
-      className="mascot"
-      aria-label="Spin the RESOLV mascot"
+      className="toolkit"
+      aria-label="Rotate the 3D maintenance toolkit"
+      disabled={!interactive}
+      title={interactive ? "Click to rotate" : undefined}
     >
-      <img src={"/" + role + ".webp"} alt="" />
+      <img src={"/" + role + "-tools.webp"} alt="" />
       <canvas key={role} ref={ref} aria-hidden="true" />
     </button>
   );
@@ -300,7 +308,7 @@ export function Welcome({ user, children, analytics }) {
       </div>
       <div className="art">
         <Doodles />
-        <Mascot role={role} />
+        <Toolkit role={role} />
       </div>
     </section>
   );
@@ -340,7 +348,7 @@ export function AuthPage({ children, register }) {
             </p>
             <div className="art">
               <Doodles />
-              <Mascot role={tab} />
+              <Toolkit role={tab} />
             </div>
           </div>
           {children}
@@ -394,6 +402,7 @@ export function AuthPage({ children, register }) {
             ))}
           </div>
         </section>
+        <Services />
         <section id="faq" className="faq">
           <div>
             <h2>Questions?</h2>

@@ -1,3 +1,4 @@
+import { services, Services } from "./Services";
 import { Guide, Popup, Welcome } from "./Campus";
 import { useLocation, useNavigate } from "react-router-dom";
 import {
@@ -12,10 +13,6 @@ import {
   Siren,
   ChartColumn,
   Zap,
-  Wifi,
-  Armchair,
-  Droplets,
-  Sparkles,
   Lightbulb,
 } from "lucide-react";
 import React, { useState, useEffect, useRef } from "react";
@@ -34,14 +31,7 @@ import {
   ChevronRight,
 } from "lucide-react";
 import { api, errorText, statuses } from "./api";
-const categories = [
-    "Wi-Fi",
-    "Electricity",
-    "Plumbing",
-    "Furniture",
-    "Cleaning",
-    "Other",
-  ],
+const categories = services.map((s) => s.name),
   priorities = ["Low", "Medium", "High"];
 const options = (values) => values.map((v) => <option key={v}>{v}</option>);
 function PhotoInput({ onChange }) {
@@ -97,7 +87,7 @@ function PhotoInput({ onChange }) {
     </div>
   );
 }
-function Modal({ mode, c, close, save, busy, user, error }) {
+function Modal({ mode, category, c, close, save, busy, user, error }) {
   const ref = useRef(),
     [file, setFile] = useState(),
     [rating, setRating] = useState(0);
@@ -154,7 +144,10 @@ function Modal({ mode, c, close, save, busy, user, error }) {
               </label>
               <div className="grid grid-cols-2 gap-3">
                 <label>
-                  Category<select name="category">{options(categories)}</select>
+                  Category
+                  <select name="category" defaultValue={category}>
+                    {options(categories)}
+                  </select>
                 </label>
                 <label>
                   Priority
@@ -291,10 +284,10 @@ export default function Board({ user }) {
       clearTimeout(timer);
     };
   }, [params, version]);
-  function open(mode, c) {
+  function open(mode, c, category) {
     setError("");
     setNotice("");
-    setModal({ mode, c });
+    setModal({ mode, c, category });
   }
   async function save(request) {
     setBusy(true);
@@ -531,9 +524,8 @@ export default function Board({ user }) {
           )}
           <div className={"ticketList " + (loading ? "opacity-60" : "")}>
             {data?.items.map((c) => {
-              const Icon = [Wifi, Zap, Droplets, Armchair, Sparkles, Wrench][
-                categories.indexOf(c.category)
-              ];
+              const Icon =
+                services.find((s) => s.name === c.category)?.Icon || Wrench;
               const show = expanded === c._id;
               return (
                 <article
@@ -715,6 +707,19 @@ export default function Board({ user }) {
           )}
         </section>
         <aside>
+          <Services
+            student={student}
+            selected={params.category}
+            select={(category) =>
+              student
+                ? open("New complaint", undefined, category)
+                : focus({
+                    ...params,
+                    category:
+                      params.category === category ? undefined : category,
+                  })
+            }
+          />
           <section className="panel shortcuts">
             <h2>
               Quick links <Zap size={22} fill="#ffdf44" />

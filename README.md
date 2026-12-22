@@ -2,7 +2,7 @@
 
 [Open RESOLV](https://resolv-campus.vercel.app)
 
-Each dashboard includes filterable status cards, expandable repairs, a role guide and an interactive Three.js mascot. Tap the mascot to spin it. The still artwork is used when reduced motion is requested or WebGL is unavailable.
+Each dashboard includes filterable status cards, expandable repairs, a role guide and an interactive Three.js maintenance toolkit. Tap the toolbox to spin it. The still artwork is used when reduced motion is requested or WebGL is unavailable.
 
 RESOLV is an MCA project for campus maintenance. Students report room problems, wardens dispatch work, and technicians document repairs. A student's one-time rating confirms a fix. The ticket stays Fixed so historical resolution times remain unchanged.
 
