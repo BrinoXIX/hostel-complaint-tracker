@@ -1,8 +1,24 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import request from "supertest";
-import mongoose from "mongoose";
-import { MongoMemoryServer } from "mongodb-memory-server-core";
+import { PGlite } from "@electric-sql/pglite";
+import { readFileSync } from "node:fs";
+import { setTestDb } from "./db.js";
+async function setup(t) {
+  const db = new PGlite();
+  setTestDb(db);
+  t.after(() => db.close());
+  await db.exec(
+    readFileSync(
+      new URL(
+        "../supabase/migrations/202612220001_hostel.sql",
+        import.meta.url,
+      ),
+      "utf8",
+    ),
+  );
+}
+
 import sharp from "sharp";
 import { seed } from "./seed.js";
 import { Complaint } from "./models.js";
@@ -12,12 +28,7 @@ process.env.JWT_SECRET = "test-only-secret".repeat(3);
 process.env.CLOUDINARY_API_KEY = "";
 const { app } = await import("./app.js");
 test("hostel integration", async (t) => {
-  const mongo = await MongoMemoryServer.create();
-  t.after(async () => {
-    await mongoose.disconnect();
-    await mongo.stop();
-  });
-  await mongoose.connect(mongo.getUri());
+  await setup(t);
   const users = await seed();
   const api = request(app),
     base = "/api/complaints";
@@ -155,12 +166,7 @@ test("hostel integration", async (t) => {
 
 test("Cloudinary stream and asset deletion with mocked provider", async (t) => {
   const { v2: cloud } = await import("cloudinary");
-  const mongo = await MongoMemoryServer.create();
-  t.after(async () => {
-    await mongoose.disconnect();
-    await mongo.stop();
-  });
-  await mongoose.connect(mongo.getUri());
+  await setup(t);
   process.env.CLOUDINARY_CLOUD_NAME = "mock";
   process.env.CLOUDINARY_API_KEY = "mock";
   process.env.CLOUDINARY_API_SECRET = "mock";

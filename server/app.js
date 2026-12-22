@@ -1,5 +1,6 @@
 import { fileURLToPath } from "node:url";
-import "dotenv/config";
+import env from "./config.js";
+import { Buffer } from "node:buffer";
 import express from "express";
 import cors from "cors";
 import helmet from "helmet";
@@ -8,14 +9,31 @@ import bcrypt from "bcrypt";
 import jwt from "jsonwebtoken";
 import { z } from "zod";
 import multer from "multer";
-import sharp from "sharp";
-import { v2 as cloud } from "cloudinary";
-import { User, Complaint, categories, priorities, statuses } from "./models.js";
+import { photo, ready, destroy, signImages } from "./media.js";
+import {
+  pageOfComplaints,
+  User,
+  Complaint,
+  categories,
+  priorities,
+  statuses,
+} from "./models.js";
 import { summary } from "./analytics.js";
-const env = process.env;
 if (!env.CLIENT_URL || !(env.JWT_SECRET?.length >= 32))
   throw Error("Set CLIENT_URL and a strong JWT_SECRET (32+ characters)");
 export const app = express();
+app.use("/api", (req, res, next) => {
+  res.set("Cache-Control", "private, no-store");
+  next();
+});
+if (env.HOSTEL_EDGE) {
+  app.set("trust proxy", 1);
+  app.use((req, res, next) => {
+    if (req.url.startsWith("/functions/v1/"))
+      req.url = req.url.slice("/functions/v1".length);
+    next();
+  });
+}
 app.use(
   helmet({
     contentSecurityPolicy: {
@@ -31,7 +49,7 @@ const fail = (status, message) => {
   throw Object.assign(new Error(message), { status });
 };
 const str = (n) => z.string().trim().min(1).max(n);
-const id = z.string().regex(/^[a-f0-9]{24}$/i);
+const id = z.uuid();
 const location = { hostelBlock: str(30), roomNumber: str(20) };
 const credentials = {
   email: str(254).toLowerCase().email(),
@@ -55,7 +73,7 @@ function session(res, u) {
     token: jwt.sign({ sub: u.id }, env.JWT_SECRET, { expiresIn: "8h" }),
   });
 }
-// Verify the JWT identity, then load current privileges from MongoDB.
+// Verify the JWT identity, then load current privileges from PostgreSQL.
 // Route gates limit roles. Object-level filters below limit individual records.
 export async function protect(req, res, next) {
   let sub;
@@ -96,7 +114,7 @@ app.post("/api/auth/register", limiter, async (req, res) => {
 });
 app.post("/api/auth/login", limiter, async (req, res) => {
   const { email, password } = z.strictObject(credentials).parse(req.body);
-  const user = await User.findOne({ email }).select("+passwordHash");
+  const user = await User.byEmail(email);
   if (!user || !(await bcrypt.compare(password, user.passwordHash)))
     fail(401, "Incorrect email or password");
   session(res, user);
@@ -104,22 +122,11 @@ app.post("/api/auth/login", limiter, async (req, res) => {
 app.use("/api", protect);
 app.get("/api/auth/me", (req, res) => res.json(req.user));
 app.get("/api/users/staff", warden, async (req, res) =>
-  res.json(
-    await User.find({ role: "staff" }, "name specialization hostelBlock").sort(
-      "name",
-    ),
-  ),
+  res.json(await User.staff()),
 );
 app.get("/api/analytics/summary", warden, summary);
 const api = express.Router();
 app.use("/api/complaints", api);
-const {
-  CLOUDINARY_CLOUD_NAME: cloud_name,
-  CLOUDINARY_API_KEY: api_key,
-  CLOUDINARY_API_SECRET: api_secret,
-} = env;
-const ready = cloud_name && api_key && api_secret;
-if (ready) cloud.config({ cloud_name, api_key, api_secret, secure: true });
 // Bound memory before decoding. Check actual format, strip metadata by
 // re-encoding, then stream to Cloudinary without temporary disk files.
 const formats = {
@@ -139,33 +146,6 @@ const upload = multer({
     );
   },
 }).single("photo");
-async function photo(file) {
-  let buffer;
-  try {
-    const img = sharp(file.buffer, { limitInputPixels: 25000000 });
-    if ((await img.metadata()).format !== formats[file.mimetype]) throw Error();
-    buffer = await img
-      .rotate()
-      .resize({ width: 2000, withoutEnlargement: true })
-      .webp()
-      .toBuffer();
-  } catch {
-    fail(400, "Invalid or oversized image");
-  }
-  if (!ready)
-    return {
-      warning:
-        "Photo storage is unavailable. Complaint saved without the photo.",
-    };
-  const asset = await new Promise((resolve, reject) =>
-    cloud.uploader
-      .upload_stream({ folder: "hostel" }, (err, r) =>
-        err ? reject(Error("Upload failed")) : resolve(r),
-      )
-      .end(buffer),
-  );
-  return { imageUrl: asset.secure_url, imagePublicId: asset.public_id };
-}
 const category = z.enum(categories),
   priority = z.enum(priorities);
 api.post("/", student, upload, async (req, res) => {
@@ -187,7 +167,7 @@ api.post("/", student, upload, async (req, res) => {
     });
     res.status(201).json({ complaint, warning });
   } catch (err) {
-    if (image.imagePublicId) await cloud.uploader.destroy(image.imagePublicId);
+    if (image.imagePublicId) await destroy(image.imagePublicId);
     throw err;
   }
 });
@@ -211,26 +191,11 @@ async function list(req, res) {
         ? { assignedTo: id }
         : {};
   if (block) filter.hostelBlock = block;
-  if (search) {
-    const pattern = new RegExp(RegExp.escape(search), "i");
-    filter.$or = [{ roomNumber: pattern }, { title: pattern }];
-  }
-  const query = { ...scope, ...filter };
-  const [items, total, counts, blocks] = await Promise.all([
-    Complaint.find(query)
-      .sort("-createdAt -_id")
-      .skip((page - 1) * limit)
-      .limit(limit)
-      .populate("assignedTo", "name specialization")
-      .populate("student", "name")
-      .select("-imagePublicId"),
-    Complaint.countDocuments(query),
-    Promise.all(
-      statuses.map((status) => Complaint.countDocuments({ ...scope, status })),
+  res.json(
+    await signImages(
+      await pageOfComplaints(scope, filter, search, page, limit),
     ),
-    Complaint.distinct("hostelBlock", scope),
-  ]);
-  res.json({ items, total, page, limit, counts, blocks });
+  );
 }
 api.get("/", warden, list);
 api.get("/my", student, list);
@@ -241,10 +206,9 @@ api.param("id", (req, res, next, value) => {
 });
 // Conditional writes make each transition atomic even under competing edits.
 async function change(req, res, condition, patch) {
-  const result = await Complaint.findOneAndUpdate(
+  const result = await Complaint.update(
     { _id: req.params.id, ...condition },
-    { $set: patch },
-    { returnDocument: "after", runValidators: true },
+    patch,
   );
   if (!result)
     fail(409, "Complaint unavailable or workflow changed. Refresh and retry.");
@@ -257,7 +221,7 @@ api.patch("/:id/assign", warden, async (req, res) => {
   await change(
     req,
     res,
-    { status: { $ne: "Fixed" } },
+    { active: true },
     { assignedTo: staffId, status: "In Progress" },
   );
 });
@@ -311,13 +275,13 @@ api.delete("/:id", authorizeRoles("warden", "student"), async (req, res) => {
     Object.assign(filter, { student: req.user.id, status: "Open" });
   const doc = await Complaint.findOne(filter);
   if (!doc) fail(403, "Deletion unavailable");
-  if (doc.imagePublicId && !ready)
+  if (doc.imagePublicId && !ready())
     fail(503, "Restore photo storage before deleting");
   const deleted = await Complaint.findOneAndDelete(filter);
   if (!deleted) fail(409, "Complaint changed");
   if (deleted.imagePublicId) {
     try {
-      await cloud.uploader.destroy(deleted.imagePublicId, { invalidate: true });
+      await destroy(deleted.imagePublicId);
     } catch (err) {
       console.error("Asset cleanup required", deleted.imagePublicId);
       return res.json({
@@ -353,19 +317,17 @@ app.use((err, req, res, next) => {
   const status =
     err instanceof multer.MulterError
       ? 400
-      : err.code === 11000
+      : err.code === "23505"
         ? 409
         : err.status || 500;
   if (status >= 500) console.error(err.message);
-  res
-    .status(status)
-    .json({
-      message:
-        err.code === 11000
-          ? "Email already registered"
-          : status === 500
-            ? "Server error"
-            : err.message,
-      errors: [],
-    });
+  res.status(status).json({
+    message:
+      err.code === "23505"
+        ? "Email already registered"
+        : status === 500
+          ? "Server error"
+          : err.message,
+    errors: [],
+  });
 });

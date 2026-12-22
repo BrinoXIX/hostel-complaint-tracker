@@ -1,5 +1,5 @@
 import "dotenv/config";
-import mongoose from "mongoose";
+import { close } from "./db.js";
 import bcrypt from "bcrypt";
 import { User, Complaint, categories, statuses, priorities } from "./models.js";
 import { pathToFileURL } from "node:url";
@@ -135,12 +135,14 @@ export async function seed() {
   );
   return users;
 }
-if (import.meta.url === pathToFileURL(process.argv[1]).href) {
-  await mongoose.connect(process.env.MONGODB_URI);
+if (
+  process.argv[1] &&
+  import.meta.url === pathToFileURL(process.argv[1]).href
+) {
   try {
     await seed();
     console.log("Created 9 accounts and 15 complaints");
   } finally {
-    await mongoose.disconnect();
+    await close();
   }
 }

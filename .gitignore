@@ -7,3 +7,7 @@ dist/
 .env.*
 !.env.example
 *.zip
+
+supabase/functions/api/app.js
+supabase/functions/api/models.js
+supabase/functions/api/analytics.js

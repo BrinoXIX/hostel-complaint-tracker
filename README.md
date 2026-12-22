@@ -2,16 +2,22 @@
 
 HostelCare is an MCA project for campus maintenance. Students report room problems, wardens dispatch work, and technicians document repairs. A student's one-time rating confirms a fix. The ticket stays Fixed so historical resolution times remain unchanged.
 
+## Choose a version
+
+The default branch runs React Router 7 on Vercel and Express on Supabase Edge Functions with PostgreSQL and private Storage. The [mern branch](https://github.com/BrinoXIX/hostel-complaint-tracker/tree/mern) preserves the original MCA version with MongoDB aggregation, Mongoose, React Router 6 and Cloudinary.
+
 ## Run locally
 
-Use Node.js 24 LTS (including native RegExp.escape), npm 11 and MongoDB 8. Start MongoDB on 127.0.0.1:27017 or supply an Atlas connection string with a database name. Run the following from the extracted project directory in a Bash terminal.
+Use Node.js 24, npm 11 and an empty PostgreSQL 17 development database. The Node server uses the same routes as the hosted Edge Function. Run from the project root in Bash.
 
 ```bash
 cd server
 npm ci
 cp .env.example .env
 node --input-type=module -e "import fs from 'node:fs'; import crypto from 'node:crypto'; fs.writeFileSync('.env', fs.readFileSync('.env','utf8').replace('JWT_SECRET=', 'JWT_SECRET='+crypto.randomBytes(48).toString('hex')))"
-# If using Atlas, edit MONGODB_URI in .env now.
+# Set DATABASE_URL in .env to your local database before starting.
+# Apply the base schema using the same connection, for example
+psql postgres://localhost/hostel -v ON_ERROR_STOP=1 -f ../supabase/migrations/202612220001_hostel.sql
 npm run seed
 npm run dev
 ```
@@ -27,9 +33,9 @@ npm run dev
 
 Open [the login page](http://localhost:5173/login). Vite proxies /api/ to port 5000. Change client/vite.config.js or set VITE_API_URL if the API uses a different port. Seeding is optional and refuses production or a database with users or complaints. Skip the seed step on subsequent starts.
 
-## Demo accounts
+## Local demo accounts
 
-All nine demo accounts use **Campus@123**. Select a role on the sign-in screen to fill its credentials, then choose Sign in.
+Hosted credentials are issued separately. All nine local demo accounts use **Campus@123**. Select a role on the sign-in screen to fill its credentials, then choose Sign in.
 
 | Role | Email | Access |
 |---|---|---|
@@ -45,7 +51,7 @@ The seed generates 15 dated complaints with five in each state. The initial mean
 
 | File | Variable | Meaning |
 |---|---|---|
-| server/.env | MONGODB_URI | Required MongoDB URI with database name |
+| server/.env | DATABASE_URL | Node server only. PostgreSQL URI for the development database |
 | server/.env | JWT_SECRET | Required random secret of at least 32 characters. Rotation expires active sessions |
 | server/.env | CLIENT_URL | Exact allowed browser origin including scheme and optional port, without a trailing slash |
 | server/.env | PORT | Express port, default 5000 |
@@ -80,21 +86,28 @@ List query parameters are search (literal title or room substring), status, cate
 
 Categories are Wi-Fi, Electricity, Plumbing, Furniture, Cleaning and Other. Priority is Low, Medium (default) or High. The only status path is Open → In Progress → Fixed. A warden can start work manually before dispatch. An unassigned repair closed by the warden appears under Unassigned in staff ratings.
 
-## Implementation
+## Hosted architecture
 
-- server/models.js defines indexed Mongoose schemas and timestamps. server/app.js validates requests with Zod, verifies eight-hour JWTs against the current account and scopes database operations by role. Conditional updates prevent concurrent rating or transition overwrites. Passwords use bcrypt with cost 12 and a 72-byte maximum.
-- Multer accepts one JPEG, PNG or WebP up to 2 MiB. Sharp validates the content, limits decoding to 25 megapixels, corrects orientation and re-encodes without metadata. Cloudinary receives a stream. Deletion invalidates the asset. If provider deletion fails, check the server log for the public ID and remove the asset manually.
-- server/analytics.js uses MongoDB facets to compute counts and averages. It subtracts createdAt from resolvedAt for completed work and converts milliseconds to hours. Overall time weights each repair equally. Unrated work is excluded from rating averages.
-- client/main.jsx contains AuthContext, ProtectedRoute and authentication screens. client/api.js attaches the session token. client/Board.jsx implements the role views and dialogs. client/Analytics.jsx renders Recharts on demand.
+1. Vercel builds client/dist from the repository root using vercel.json. Browser calls to /api/* are proxied to the Supabase Edge Function. No privileged keys are needed on Vercel. Leave VITE_DEMO and VITE_API_URL unset.
+2. The function runs the Express API with a Deno import map. The gateway accepts unauthenticated login and registration. The app verifies eight-hour HS256 JWTs and loads the current role for every protected request. The signing key lives in a private settings table.
+3. Supabase supplies the function's connection. Each parameterized query assumes the hostel_runtime role within a transaction. The schema is outside the browser Data API and has row-level security enabled. Only student inserts are permitted to this role. Owner, assignment, status and rating conditions are part of atomic writes.
+4. The hosted media adapter checks the MIME type and file signature and stores images in the private hostel-repairs bucket. Scoped lists get signed URLs valid for 15 minutes. Refresh to renew. Deletion removes the object. The local Node adapter uses Sharp and Cloudinary and warns if credentials are missing.
+5. PostgreSQL calculates status, block and category counts, elapsed hours for completed repairs and averages for submitted ratings. The overall mean weights each repair equally.
 
-## Tests
+## Reproduce the hosted deployment
 
-Run `npm test` in server. Supertest runs against temporary MongoDB databases, independent of MONGODB_URI. The first run may download a MongoDB binary. With an installed binary, use `MONGOMS_SYSTEM_BINARY="$(command -v mongod)" npm test`. The suite checks JWT enforcement, role escalation, scoped reads, filters, averages, upload limits, missing credentials, assignment, note validation, status order, deletion and concurrent ratings. A mock verifies Cloudinary upload and destruction without contacting a live account.
+For a new dedicated Supabase project, run the migrations in filename order using a database administrator. Never apply them to an unrelated project. The third migration requires the extensions.pgcrypto functions available on Supabase. It disables external login for hostel_runtime. For the existing deployment, the database is already initialized.
 
-## Deployment checklist
+From the repository root, prepare the shared modules before deploying the Edge Function with the Supabase CLI.
 
-1. Use a fresh authenticated MongoDB database with TLS, backups and least-privilege credentials. Keep server secrets outside source control. Set CLIENT_URL to the HTTPS origin. Never seed public deployments.
-2. Provision privileged accounts from a trusted terminal in server. Repeat with a unique password for each account. The CLI only creates new accounts. Students self-register.
+```bash
+node supabase/prepare.js
+supabase functions deploy api --project-ref YOUR_PROJECT_REF --no-verify-jwt
+```
+
+The flag allows the app to run its own JWT verification. Set CLIENT_URL in the function secrets to your frontend origin if using direct cross-origin requests. For a different project replace the API rewrite target and image origin in vercel.json. Import the repository root on Vercel as an Other project using Node 24. Check /login on refresh, then confirm /api/auth/me returns JSON and HTTP 401 without a session.
+
+Use server/provision.js against a trusted admin connection to add staff and wardens. Use independent passwords and keep credentials out of source control. In server run
 
 ```bash
 read -rsp 'Warden password (12+ characters): ' password
@@ -105,22 +118,10 @@ printf '%s' "$password" | node provision.js staff repairs@example.edu "Campus Te
 unset password
 ```
 
-3. Run `npm ci` and `VITE_DEMO=false npm run build` in client. Keep client/dist next to server in the same directory structure. In server run `npm ci --omit=dev` then `NODE_ENV=production npm start`. Terminate TLS at a trusted proxy. Configure proxy trust for the exact deployment topology so the authentication limiter sees client IPs. For multiple replicas use a shared rate-limit store.
-4. Verify photo creation and deletion in a staging Cloudinary account. Standard secure URLs use HTTPS and anyone with the URL can view a photo. For confidential images configure authenticated delivery and signed access before enabling uploads. JWTs persist in local storage. Maintain a restrictive content security policy and protect shared devices.
-5. **Security review before public rollout.** npm audit reports advisories in the requested React Router v6 line, including open redirect and path matching issues. The app uses fixed navigation targets, client-side rendering and explicit production routes. Keep URL length limits at the proxy. Review [the router advisories](https://github.com/remix-run/react-router/security/advisories) and upgrade to a patched release before exposing the service publicly. At verification time npm proposed a major upgrade to v7. Re-run both audits and the workflow tests after dependency changes.
+## Verification
 
-SMS, WhatsApp, native apps, college ERP links and automated image categorization are outside this project.
+Run npm ci in both server and client. Run npm test and npm run build from the repository root. The integration suite runs against isolated PostgreSQL databases via PGlite. It covers access restrictions, scoping, filters, aggregates, multipart validation, mocked Cloudinary operations, workflow ordering and concurrent ratings.
 
-## Vercel hosting
+## Operational notes
 
-Import the repository root as an Other project on Node 24. The root vercel.json builds the React client and routes /api/* to api/index.js. The function shares a small MongoDB pool across warm requests. Deployment does not run the seed script.
-
-Configure these variables in Vercel before deploying.
-
-- MONGODB_URI must point to a reachable hosted MongoDB database such as Atlas. Use a dedicated database user, restricted network access and TLS. A localhost address cannot reach your laptop from Vercel.
-- JWT_SECRET needs a fresh random value. For example, generate it privately with `openssl rand -hex 48`.
-- CLIENT_URL is the exact production origin, including https and no trailing slash.
-- VITE_DEMO should be false. Leave VITE_API_URL unset for same-origin routing.
-- Configure the three Cloudinary variables for optional photos. Never give server credentials a VITE_ prefix.
-
-Use separate preview credentials and a test database for previews. Configure a platform rate limit for authentication as the process-local limiter does not share counters across serverless instances. Check /login on refresh and confirm that an unauthenticated GET /api/auth/me returns HTTP 401 with JSON before testing an actual sign-in. Follow the security review above before public use.
+Use platform-level rate limiting in addition to the per-instance login limiter. The browser stores bearer tokens locally. Maintain CSP, use HTTPS, log out on shared devices, and restrict public registration as needed before collecting real student data. Keep scheduled backups and review storage and function quotas. An unclaimed temporary Vercel deployment expires independently of Supabase.
