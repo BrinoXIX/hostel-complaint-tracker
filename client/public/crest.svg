@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 108">
+<defs>
+<linearGradient id="cloak" x2="1" y2=".45"><stop stop-color="#075438"/><stop offset=".38" stop-color="#15aa6e"/><stop offset=".56" stop-color="#084a31"/><stop offset="1" stop-color="#052b21"/></linearGradient>
+<linearGradient id="metal"><stop stop-color="#52626a"/><stop offset=".28" stop-color="#f3fbf8"/><stop offset=".5" stop-color="#9aacb4"/><stop offset=".52" stop-color="#ebf7ef"/><stop offset="1" stop-color="#586976"/></linearGradient>
+</defs>
+<path fill="url(#cloak)" stroke="#f4cd6d" stroke-width="3" d="M50 3Q23 5 14 32L3 77l16 14 31 14 31-14 16-14-11-45Q77 5 50 3Z"/>
+<path fill="#061916" d="M50 12 23 28 10 75l40 25 40-25-13-47Z"/>
+<g stroke="#19252a" stroke-width="2" stroke-linejoin="round">
+<path fill="url(#metal)" d="M50 18 25 29l-4 31 9 9 3 15 17 12 17-12 3-15 9-9-4-31Z"/>
+<path fill="#29373d" d="m22 58 13 6 3 17-8-12Zm56 0-13 6-3 17 8-12Z"/>
+<path fill="#eff5f6" d="M25 30 50 18l25 12-25-6Z"/>
+<path fill="#00100a" d="m25 42 21 6-4 8-14-4Zm50 0-21 6 4 8 14-4Z"/>
+<path fill="#b4ffe0" stroke="none" d="m29 46 14 4-2 3-11-3Zm42 0-14 4 2 3 11-3Z"/>
+<path fill="url(#metal)" d="m50 37-7 26 7 4 7-4Z"/>
+<path fill="#83979c" d="m35 73 7-5h16l7 5-3 10H38Z"/>
+<path stroke="#162525" stroke-width="3" d="M40 74v6m5-8v9m5-9v9m5-9v9m5-7v6"/>
+</g><path stroke="#74e7ac" stroke-width="2" fill="none" d="M10 62 23 27 49 9M22 85 10 73"/>
+</svg>

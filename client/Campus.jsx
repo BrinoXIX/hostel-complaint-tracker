@@ -2,6 +2,8 @@ import { Services } from "./Services";
 import React, { useRef, useEffect, useState } from "react";
 import { Link, NavLink, useLocation } from "react-router-dom";
 import {
+  Sun,
+  Moon,
   ArrowUpRight,
   ChartColumn,
   LayoutGrid,
@@ -18,6 +20,29 @@ import {
   CircleHelp,
   ArrowDownRight,
 } from "lucide-react";
+function ThemeSwitch() {
+  const [dark, setDark] = useState(
+    document.documentElement.dataset.theme === "dark",
+  );
+  const label = dark ? "Switch to light mode" : "Switch to dark mode";
+  function change() {
+    const next = dark ? "light" : "dark";
+    document.documentElement.dataset.theme = next;
+    localStorage.setItem("resolv-theme", next);
+    setDark(!dark);
+  }
+  return (
+    <button
+      className="themeSwitch"
+      type="button"
+      onClick={change}
+      aria-label={label}
+      title={label}
+    >
+      {dark ? <Sun size={20} /> : <Moon size={20} />}
+    </button>
+  );
+}
 export function Brand() {
   return (
     <Link to="/" className="wordmark">
@@ -240,6 +265,7 @@ export function Top({ user, logout }) {
           </button>
         </nav>
         <div className="profile">
+          <ThemeSwitch />
           <button onClick={() => set("My profile")}>
             <span className="avatar">{initials}</span>
             <span>
@@ -288,6 +314,7 @@ export function Welcome({ user, children, analytics }) {
     <section className={"welcome " + role}>
       <div className="intro">
         <div className="eyebrow">
+          <img src="/crest.svg" alt="" className="crest" />
           <span className="dot" />
           {analytics ? "WARDEN ANALYTICS" : role + " dashboard"}
         </div>
@@ -313,7 +340,7 @@ export function Welcome({ user, children, analytics }) {
     </section>
   );
 }
-export function AuthPage({ children, register }) {
+export function AuthPage({ children, register, role }) {
   const [tab, set] = useState("student");
   return (
     <>
@@ -324,7 +351,11 @@ export function AuthPage({ children, register }) {
             <a href="#how">How it works</a>
             <a href="#faq">FAQs</a>
           </nav>
-          <Link className="headerCta" to={register ? "/login" : "/register"}>
+          <ThemeSwitch />
+          <Link
+            className="headerCta"
+            to={(register ? "/login" : "/register") + "?role=" + role}
+          >
             {register ? "Sign in" : "Join RESOLV"}
             <ArrowUpRight size={17} />
           </Link>
@@ -334,6 +365,7 @@ export function AuthPage({ children, register }) {
         <section className="welcome entry">
           <div className="pitch">
             <div className="eyebrow">
+              <img src="/crest.svg" alt="" className="crest" />
               <span className="dot" />
               Hostel maintenance
             </div>
@@ -348,7 +380,7 @@ export function AuthPage({ children, register }) {
             </p>
             <div className="art">
               <Doodles />
-              <Toolkit role={tab} />
+              <Toolkit role={role} />
             </div>
           </div>
           {children}

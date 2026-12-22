@@ -37,9 +37,13 @@ npm run dev
 
 Open [the login page](http://localhost:5173/login). Vite proxies /api/ to port 5000. Change client/vite.config.js or set VITE_API_URL if the API uses a different port. Seeding is optional and refuses production or a database with users or complaints. Skip the seed step on subsequent starts.
 
+## Access and appearance
+
+Select Student, Staff or Warden on either authentication page. Only students can register. The API rejects privileged signup requests with HTTP 403. Staff and wardens use accounts issued by hostel administration. Sign-in checks the selected role against the saved account after password verification. Dark mode is the default. The header switch saves your preference in this browser.
+
 ## Local demo accounts
 
-Hosted credentials are issued separately. All nine local demo accounts use **Campus@123**. Select a role on the sign-in screen to fill its credentials, then choose Sign in.
+Hosted credentials are issued separately. All nine local demo accounts use **Campus@123**. Select a role and use its local demo button to fill the credentials, then choose Sign in.
 
 | Role | Email | Access |
 |---|---|---|

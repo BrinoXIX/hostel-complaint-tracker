@@ -102,8 +102,19 @@ const limiter = rateLimit({
   message: { message: "Try again later", errors: [] },
 });
 app.post("/api/auth/register", limiter, async (req, res) => {
+  // The public endpoint cannot provision privileged accounts, even for direct API calls.
+  if (req.body?.role !== undefined && req.body.role !== "student")
+    fail(
+      403,
+      "Staff and warden accounts must be issued by hostel administration.",
+    );
   const { password, ...fields } = z
-    .object({ ...credentials, ...location, name: str(80) })
+    .strictObject({
+      ...credentials,
+      ...location,
+      name: str(80),
+      role: z.literal("student").optional(),
+    })
     .parse(req.body);
   const user = await User.create({
     ...fields,
@@ -113,10 +124,21 @@ app.post("/api/auth/register", limiter, async (req, res) => {
   session(res.status(201), user);
 });
 app.post("/api/auth/login", limiter, async (req, res) => {
-  const { email, password } = z.strictObject(credentials).parse(req.body);
+  // The portal is only a requested destination. Permissions always come from the account.
+  const { email, password, role } = z
+    .strictObject({
+      ...credentials,
+      role: z.enum(["student", "staff", "warden"]).optional(),
+    })
+    .parse(req.body);
   const user = await User.byEmail(email);
   if (!user || !(await bcrypt.compare(password, user.passwordHash)))
     fail(401, "Incorrect email or password");
+  if (role && role !== user.role)
+    fail(
+      403,
+      "This account belongs to a different role. Select the correct sign-in tab.",
+    );
   session(res, user);
 });
 app.use("/api", protect);

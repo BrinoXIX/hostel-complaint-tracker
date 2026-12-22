@@ -55,17 +55,39 @@ test("hostel integration", async (t) => {
     "JWT, enforced registration role, role gates and scope",
     async () => {
       await api.get(base).expect(401);
+      const applicant = {
+        email: "new@example.org",
+        password: "pass1234",
+        name: "Test",
+        hostelBlock: "A",
+        roomNumber: "25",
+      };
+      for (const role of ["warden", "staff", "admin"]) {
+        await api
+          .post("/api/auth/register")
+          .send({ ...applicant, role })
+          .expect(403);
+      }
+      await api
+        .post("/api/auth/register")
+        .send({ ...applicant, specialization: "Plumbing" })
+        .expect(400);
       const { body } = await api
         .post("/api/auth/register")
-        .send({
-          email: "new@example.org",
-          password: "pass1234",
-          role: "warden",
-          name: "Test",
-          hostelBlock: "A",
-          roomNumber: "25",
-        })
+        .send({ ...applicant, role: "student" })
         .expect(201);
+      const login = { email: applicant.email, password: applicant.password };
+      for (const role of ["staff", "warden"]) {
+        const denied = await api
+          .post("/api/auth/login")
+          .send({ ...login, role })
+          .expect(403);
+        assert.equal(denied.body.token, undefined);
+      }
+      await api
+        .post("/api/auth/login")
+        .send({ ...login, role: "student" })
+        .expect(200);
       assert.equal(body.user.role, "student");
       for (const path of [
         "complaints",
