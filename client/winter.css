@@ -1,14 +1,14 @@
 /* The ink token stays dark for outlines and text on bright metal. */
 :root {
   --ink: #0a241c;
-  --paper: #f2f5ef;
-  --text: #12271f;
+  --paper: #eff6ff;
+  --text: #102443;
   --panel: #fff;
   --muted: #51645c;
   --line: #cedbd3;
   --field: #fbfdfa;
-  --accent: #03654a;
-  --tint: #d9f4e4;
+  --accent: #ad1236;
+  --tint: #ffe4eb;
   --shadow: #0d3227;
   --rim: #173f32;
   --purple: #078660;
@@ -21,14 +21,14 @@
 }
 :root[data-theme="dark"] {
   color-scheme: dark;
-  --paper: #07110f;
+  --paper: #071328;
   --text: #edf6f0;
-  --panel: #11211d;
-  --field: #0a1815;
+  --panel: #122440;
+  --field: #091a30;
   --muted: #afc5bb;
   --line: #344c43;
-  --accent: #7eeeb1;
-  --tint: #1b3a2e;
+  --accent: #ffadb9;
+  --tint: #482339;
   --rim: #436054;
   --shadow: #020807;
   --teal: #70e3ad;
@@ -124,12 +124,12 @@ dialog,
 }
 .welcome {
   background:
-    radial-gradient(ellipse at 69% 110%, #09885b 0, transparent 57%),
-    linear-gradient(118deg, #051e17, #075a40 52%, #00251c);
-  border: 2px solid #ab904a;
+    radial-gradient(ellipse at 69% 110%, #167493 0, transparent 57%),
+    linear-gradient(118deg, #08193c, #13497a 52%, #082344);
+  border: 2px solid #99d6ff;
   box-shadow:
-    inset 0 0 0 5px #092c24,
-    inset 0 0 0 6px #c0a358ac,
+    inset 0 0 0 5px #0d2952,
+    inset 0 0 0 6px #ddf7ff99,
     4px 5px var(--shadow);
   color: white;
 }
@@ -152,9 +152,9 @@ dialog,
   transform: rotate(-34deg);
   background: repeating-linear-gradient(
     90deg,
-    #c7d5d2 0 14px,
-    #536763 14px 18px,
-    #112e26 18px 36px
+    white 0 14px,
+    #ffd8dc 14px 18px,
+    #dc1034 18px 36px
   );
   border: 5px double #dcb65b;
   opacity: 0.84;
@@ -242,9 +242,9 @@ dialog,
   color: var(--accent);
 }
 .portals button[aria-pressed="true"] {
-  background: linear-gradient(135deg, #006747, #093a2b);
+  background: linear-gradient(135deg, #d52143, #a0092c);
   color: #fff;
-  border-color: #679f81;
+  border-color: #ba1236;
   box-shadow: 0 2px 5px #00180d30;
 }
 .portals button[aria-pressed="true"] svg {
@@ -545,5 +545,124 @@ footer,
   }
   .entry .pitch .art {
     top: 1px;
+  }
+}
+.welcome:before {
+  background: radial-gradient(white 1px, transparent 1.5px) 0 0/69px 65px;
+  opacity: 0.42;
+}
+.welcome {
+  padding-top: 59px;
+}
+.snowfall {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: -1;
+}
+.snowfall i {
+  position: absolute;
+  top: -10px;
+  background: white;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  opacity: 0.75;
+  animation: drift linear infinite;
+}
+.snowfall img {
+  position: absolute;
+  top: 6px;
+  width: 164px;
+  animation: flight 16s linear infinite -6s;
+}
+@keyframes drift {
+  to {
+    transform: translate(42px, 1050px);
+  }
+}
+@keyframes flight {
+  from {
+    left: -170px;
+    transform: translateY(-3px);
+  }
+  25%,
+  75% {
+    transform: translateY(6px) rotate(3deg);
+  }
+  50% {
+    transform: translateY(-3px) rotate(-4deg);
+  }
+  to {
+    left: 100%;
+    transform: translateY(-3px);
+  }
+}
+.festive {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 1;
+}
+.festive svg {
+  position: absolute;
+  bottom: 10%;
+  width: 20%;
+  max-height: 70%;
+  filter: drop-shadow(1px 4px 3px #07143577);
+}
+.fir {
+  right: -2%;
+}
+.frosty {
+  left: -2%;
+}
+.art .toolkit {
+  width: 81%;
+  left: 9.5%;
+}
+.twinkle {
+  animation: shine 1.7s ease-in-out infinite alternate;
+}
+@keyframes shine {
+  to {
+    filter: drop-shadow(0 0 7px gold);
+    fill: white;
+  }
+}
+.entry .auth form .primary,
+.top .headerCta {
+  background: linear-gradient(135deg, #db2044, #ad072b);
+  color: white;
+}
+.entry .auth form .primary:hover,
+.top .headerCta:hover {
+  background: #a00426;
+}
+@media (max-width: 680px) {
+  .snowfall img {
+    width: 126px;
+  }
+  .welcome {
+    padding-top: 46px;
+  }
+  .festive svg {
+    bottom: 25%;
+    width: 24%;
+  }
+  .entry .pitch .art {
+    right: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .snowfall i {
+    display: none;
+  }
+  .snowfall img {
+    animation: none;
+    left: 36%;
+  }
+  .twinkle {
+    animation: none;
   }
 }

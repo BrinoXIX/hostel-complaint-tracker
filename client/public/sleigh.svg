@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 245 74">
+<g fill="#ffe096"><path d="M0 39l12-3 3-11 3 11 12 3-12 3-3 11-3-11ZM27 16l6-2 2-6 2 6 6 2-6 2-2 6-2-6Z"/>
+<circle cx="35" cy="52" r="3"/></g>
+<path d="M63 53v13m38-13v13M43 66h76q11 0 9-9M98 32q30 24 75-6" stroke="#ffd578" stroke-width="4" fill="none"/>
+<path fill="#17bb86" d="M50 50q-24-18 3-28l-6-12 18 4-5 8q24 10 9 29"/>
+<path fill="#f02345" d="M66 45q0-27 26-18l14 19M69 14Q67-5 89 5l12 13H72Z"/>
+<circle cx="85" cy="23" r="15" fill="white"/><ellipse cx="89" cy="21" rx="10" ry="7" fill="#ffc596"/>
+<circle cx="93" cy="20" r="2"/><circle cx="99" cy="24" r="3" fill="#ff6252"/>
+<path d="M71 15h28" stroke="white" stroke-width="6" stroke-linecap="round"/><circle cx="67" cy="14" r="5" fill="white"/>
+<path fill="#e01539" stroke="#ffdc72" stroke-width="3" d="M40 34q27 14 62 9l14-10q14-4 4 7l-9 18H61Z"/>
+<g id="deer" fill="#df9252">
+<path stroke="#ffcb84" stroke-width="4" fill="none" d="M169 20L158 4m5 8-10-1m20 9-1-18m1 11 8-8"/>
+<path stroke="#df9252" stroke-width="6" stroke-linecap="round" d="M152 35l-18 14m31-17 17 12m-33-12-12-7"/>
+<ellipse cx="157" cy="31" rx="17" ry="10"/><circle cx="173" cy="21" r="10"/><ellipse cx="182" cy="23" rx="9" ry="6"/>
+<circle cx="176" cy="19" r="2" fill="#171d33"/><circle cx="190" cy="21" r="4" fill="#ff2940"/>
+<path stroke="#ef1736" stroke-width="5" d="M162 23l11 10"/></g>
+<use href="#deer" x="50" y="6"/>
+</svg>

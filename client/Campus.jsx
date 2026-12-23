@@ -1,3 +1,4 @@
+import { Snowflake } from "lucide-react";
 import { Services } from "./Services";
 import React, { useRef, useEffect, useState } from "react";
 import { Link, NavLink, useLocation } from "react-router-dom";
@@ -86,49 +87,6 @@ export function Toolkit({ role = "student" }) {
       <img src={"/" + role + "-tools.webp"} alt="" />
       <canvas key={role} ref={ref} aria-hidden="true" />
     </button>
-  );
-}
-function Doodles() {
-  return (
-    <svg
-      className="doodles"
-      viewBox="0 0 520 300"
-      fill="none"
-      aria-hidden="true"
-    >
-      <g
-        stroke="#fff9e8"
-        strokeWidth="4"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      >
-        <path
-          d="M76 225C-14 220 116 146 201 114S529 17 468 84"
-          strokeDasharray="7 10"
-          strokeWidth="2"
-        />
-        <path d="M88 52l-23-16m34 7-7-24M81 66l-27-1M425 201l24 12m-26 3 14 21M424 186l27-2" />
-        <path
-          d="M120 237q27-17 39 2t-4 21c-12-7 8-33 61-12m-16-15 16 16-22 8"
-          strokeWidth="3"
-        />
-      </g>
-      {[
-        [34, 147, 1],
-        [381, 29, 0.7],
-        [438, 139, 0.9],
-        [291, 251, 0.85],
-        [129, 94, 0.5],
-        [461, 248, 0.65],
-      ].map(([x, y, z], i) => (
-        <path
-          key={i}
-          transform={"translate(" + x + " " + y + ") scale(" + z + ")"}
-          d="M0 -18Q2 -2 14 0Q2 2 0 18Q-2 2-14 0Q-2-2 0-18"
-          fill={i % 2 ? "#ffdf4b" : "white"}
-        />
-      ))}
-    </svg>
   );
 }
 export function Popup({ title, children, close }) {
@@ -312,9 +270,10 @@ export function Welcome({ user, children, analytics }) {
   const { role } = user;
   return (
     <section className={"welcome " + role}>
+      <Snowfall />
       <div className="intro">
         <div className="eyebrow">
-          <img src="/crest.svg" alt="" className="crest" />
+          <Snowflake size={24} />
           <span className="dot" />
           {analytics ? "WARDEN ANALYTICS" : role + " dashboard"}
         </div>
@@ -334,7 +293,7 @@ export function Welcome({ user, children, analytics }) {
         {children}
       </div>
       <div className="art">
-        <Doodles />
+        <WinterScene />
         <Toolkit role={role} />
       </div>
     </section>
@@ -363,14 +322,15 @@ export function AuthPage({ children, register, role }) {
       </header>
       <main className="wrap landing">
         <section className="welcome entry">
+          <Snowfall />
           <div className="pitch">
             <div className="eyebrow">
-              <img src="/crest.svg" alt="" className="crest" />
+              <Snowflake size={24} />
               <span className="dot" />
               Hostel maintenance
             </div>
             <h1>
-              Campus fixes.
+              Hostel fixes.
               <br />
               <em>Sorted.</em>
             </h1>
@@ -379,7 +339,7 @@ export function AuthPage({ children, register, role }) {
               place.
             </p>
             <div className="art">
-              <Doodles />
+              <WinterScene />
               <Toolkit role={role} />
             </div>
           </div>
@@ -454,5 +414,112 @@ export function Footer() {
       <span>Campus maintenance</span>
       <button onClick={() => scrollTo(0, 0)}>Back to top ↑</button>
     </footer>
+  );
+}
+
+function Snowfall() {
+  return (
+    <div className="snowfall" aria-hidden="true">
+      {Array.from({ length: 96 }, (_, i) => (
+        <i
+          key={i}
+          style={{
+            left: ((i * 37) % 97) + "%",
+            width: 2 + (i % 5),
+            animationDuration: 5 + (i % 8) + "s",
+            animationDelay: -i * 1.713 + "s",
+          }}
+        />
+      ))}
+      <img src="/sleigh.svg" alt="" />
+    </div>
+  );
+}
+
+function WinterScene() {
+  return (
+    <div aria-hidden="true" className="festive">
+      <svg viewBox="0 0 110 160" className="fir">
+        <rect x="47" y="123" width="17" height="30" fill="#ab5528" />
+        {[2, 1, 0].map((i) => (
+          <g
+            key={i}
+            transform={`translate(55 ${20 + i * 31}) scale(${0.74 + i * 0.15})`}
+          >
+            <path
+              d="M0 -4 Q-17 31 -50 57 Q-30 67 0 61 Q29 68 50 57 Q19 31 0 -4"
+              fill={["#21ac80", "#068569", "#006456"][i]}
+              stroke="#033745"
+              strokeWidth="2"
+            />
+            <path
+              d="M-47 54 Q-27 65 0 57 Q25 65 47 54"
+              stroke="white"
+              strokeWidth="6"
+              fill="none"
+              strokeLinecap="round"
+            />
+            <path
+              d="M-26 31 Q0 57 26 31"
+              fill="none"
+              stroke="#ffd467"
+              strokeWidth="2"
+            />
+            {[-24, 0, 24].map((x) => (
+              <circle
+                key={x}
+                cx={x}
+                cy={x ? 35 : 44}
+                r="5"
+                fill={x === 0 ? "#ffe378" : "#ff3750"}
+                stroke="#fff3bc"
+              />
+            ))}
+          </g>
+        ))}
+        <path
+          className="twinkle"
+          fill="#ffdb55"
+          d="M55 0l6 13 15 2-11 10 3 15-13-8-13 8 3-15-11-10 15-2Z"
+        />
+      </svg>
+      <svg viewBox="0 0 120 145" className="frosty">
+        <path
+          stroke="#a96641"
+          strokeWidth="5"
+          strokeLinecap="round"
+          d="M37 95L6 66m12 11V62m64 35 33-32m-12 11V59"
+        />
+        <g fill="white" stroke="#c8eafa" strokeWidth="4">
+          <circle cx="60" cy="102" r="39" />
+          <circle cx="60" cy="52" r="28" />
+        </g>
+        <path fill="#192743" d="M26 32h68v8H26zM39 4h42v30H39z" />
+        <path stroke="#f4324b" strokeWidth="8" d="M39 25h42" />
+        <path
+          stroke="#ed2847"
+          strokeWidth="13"
+          strokeLinecap="round"
+          fill="none"
+          d="M35 73q25 10 50 0m-11 6 10 26"
+        />
+        {[
+          [46, 50],
+          [66, 50],
+          [58, 95],
+          [58, 112],
+          [58, 129],
+        ].map(([x, y]) => (
+          <circle key={x + "-" + y} cx={x} cy={y} r="3.6" fill="#172840" />
+        ))}
+        <path fill="#ff892a" d="M56 52l-25 7 25 2Z" />
+        <path
+          d="M49 64q9 8 18-2"
+          stroke="#192743"
+          strokeWidth="2"
+          fill="none"
+        />
+      </svg>
+    </div>
   );
 }
