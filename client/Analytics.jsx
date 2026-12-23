@@ -15,7 +15,7 @@ import {
   Legend,
 } from "recharts";
 import { api, errorText, statuses } from "./api";
-const palette = ["#e7ac34", "#889fac", "#20b782"];
+const palette = ["#369ce5", "#9971f5", "#ef5687"];
 function Chart({ title, rows, average, donut }) {
   const [numbers, setNumbers] = useState(false);
   return (
@@ -84,7 +84,7 @@ function Chart({ title, rows, average, donut }) {
               <Bar
                 dataKey={average ? "average" : "count"}
                 name={average ? "Hours" : "Complaints"}
-                fill={average ? "#b88c2e" : "#219969"}
+                fill={average ? "#9971f5" : "#369ce5"}
                 radius={[0, 5, 5, 0]}
                 maxBarSize={22}
               />

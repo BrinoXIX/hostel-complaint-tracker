@@ -1,22 +1,21 @@
-/* The ink token stays dark for outlines and text on bright metal. */
 :root {
-  --ink: #0a241c;
+  --ink: #101c40;
   --paper: #eff6ff;
   --text: #102443;
   --panel: #fff;
-  --muted: #51645c;
-  --line: #cedbd3;
+  --muted: #495c78;
+  --line: #cdd9ef;
   --field: #fbfdfa;
   --accent: #ad1236;
   --tint: #ffe4eb;
-  --shadow: #0d3227;
-  --rim: #173f32;
-  --purple: #078660;
-  --teal: #056445;
-  --yellow: #ffda68;
-  --brass: linear-gradient(125deg, #eeb746, #ffea9d 42%, #e4b23e 89%);
-  --steel: linear-gradient(125deg, #b2c3c3, #eef5f3 49%, #abbdc1);
-  --jade: linear-gradient(125deg, #7fe0ad, #c4f7d6 53%, #58d5a0);
+  --shadow: #13284c;
+  --rim: #28416a;
+  --purple: #674ad6;
+  --teal: #275498;
+  --yellow: #93d8ff;
+  --ice: linear-gradient(120deg, #cbf3ff, #80caff);
+  --lilac: linear-gradient(120deg, #e6dcff, #bfabff);
+  --berry: linear-gradient(120deg, #ffd6e4, #ff94b3);
   color-scheme: light;
 }
 :root[data-theme="dark"] {
@@ -25,19 +24,19 @@
   --text: #edf6f0;
   --panel: #122440;
   --field: #091a30;
-  --muted: #afc5bb;
-  --line: #344c43;
+  --muted: #bacde9;
+  --line: #354c73;
   --accent: #ffadb9;
   --tint: #482339;
-  --rim: #436054;
+  --rim: #536e98;
   --shadow: #020807;
-  --teal: #70e3ad;
+  --teal: #9cdcff;
 }
 body {
   color: var(--text);
   background:
-    radial-gradient(ellipse at 45% 0, #15855515, transparent 55%),
-    radial-gradient(#50846920 0.9px, transparent 1px) 0 0/18px 18px;
+    radial-gradient(ellipse at 45% 0, #2573da15, transparent 55%),
+    radial-gradient(#4262c320 0.9px, transparent 1px) 0 0/18px 18px;
   min-height: 100vh;
 }
 header {
@@ -104,7 +103,7 @@ nav button:hover,
 .themeSwitch:hover,
 .exit:hover,
 .round:hover {
-  background: var(--brass);
+  background: var(--ice);
   transform: rotate(12deg);
   color: var(--ink);
 }
@@ -113,7 +112,7 @@ nav button:hover,
 }
 .avatar {
   color: var(--ink);
-  background: var(--jade);
+  background: var(--berry);
 }
 .panel,
 dialog,
@@ -156,13 +155,13 @@ dialog,
     #ffd8dc 14px 18px,
     #dc1034 18px 36px
   );
-  border: 5px double #dcb65b;
+  border: 5px double #ffffff;
   opacity: 0.84;
 }
 .entry .auth {
   border-radius: 18px;
   box-shadow:
-    inset 0 3px #bd9c54,
+    inset 0 3px #86cfff,
     5px 6px 0 #00170f9e;
 }
 .crest {
@@ -171,7 +170,7 @@ dialog,
   filter: drop-shadow(0 4px 3px #0006);
 }
 .eyebrow {
-  color: #f9dd90;
+  color: #d2f2ff;
   gap: 13px;
   letter-spacing: 0.16em;
 }
@@ -185,10 +184,10 @@ dialog,
   color: transparent;
 }
 .pitch em {
-  background-image: linear-gradient(150deg, #ffe990, #f2bf48);
+  background-image: linear-gradient(150deg, #dcfaff, #79cdff);
 }
 .rays {
-  background: #f9d465;
+  background: #a0dcff;
 }
 .doodles {
   opacity: 0.66;
@@ -200,7 +199,7 @@ dialog,
 .headerCta,
 .auth form .primary,
 .auth .restricted a.primary {
-  background: var(--brass);
+  background: var(--ice);
   color: var(--ink);
   box-shadow: 2px 3px 0 var(--shadow);
   text-decoration: none;
@@ -209,7 +208,7 @@ dialog,
 .headerCta:hover,
 .auth form .primary:hover,
 .auth .restricted a.primary:hover {
-  background: #ffe597;
+  background: #cfeeff;
   color: #071b14;
   box-shadow: 3px 4px 0 var(--shadow);
 }
@@ -248,7 +247,7 @@ dialog,
   box-shadow: 0 2px 5px #00180d30;
 }
 .portals button[aria-pressed="true"] svg {
-  color: #ffdf81;
+  color: #ffffff;
 }
 .portalIntro {
   font-size: 14px;
@@ -263,7 +262,7 @@ dialog,
   animation: reveal 0.25s;
 }
 .restricted > svg {
-  background: var(--brass);
+  background: var(--ice);
   color: var(--ink);
   padding: 11px;
   width: 51px;
@@ -301,7 +300,7 @@ select:focus,
 textarea:focus,
 .drop:focus-within {
   border-color: var(--accent);
-  outline: 3px solid #20ab7635;
+  outline: 3px solid #568aff35;
 }
 .field svg {
   color: var(--muted);
@@ -338,7 +337,7 @@ footer,
   background: var(--panel);
 }
 .tools button[aria-pressed="true"] {
-  background: var(--jade);
+  background: var(--berry);
   color: var(--ink);
 }
 .serviceBox .tools button:hover,
@@ -361,12 +360,12 @@ footer,
 }
 .typeIcon,
 .tools span {
-  background: var(--steel);
+  background: var(--lilac);
 }
 .type1,
 .tools .type1,
 .shortcuts button:nth-of-type(1) span {
-  background: var(--brass);
+  background: var(--ice);
 }
 .type2,
 .tools .type2,
@@ -375,12 +374,12 @@ footer,
 }
 .type3,
 .tools .type3 {
-  background: #eec299;
+  background: #ffc7e3;
 }
 .type4,
 .tools .type4,
 .shortcuts button:nth-of-type(3) span {
-  background: var(--jade);
+  background: var(--berry);
 }
 .type5,
 .tools .type5 {
@@ -389,34 +388,34 @@ footer,
 .metric,
 .roleCards button:first-child,
 .tip {
-  background: var(--brass);
+  background: var(--ice);
 }
 .metric:nth-child(2),
 .roleCards button:nth-child(2),
 .inboxHead h2 span,
 .filterBtn,
 .actionBar button {
-  background: var(--steel);
+  background: var(--lilac);
 }
 .metric:nth-child(3),
 .roleCards button:nth-child(3),
 .metric:nth-child(4),
 .actionBar button:hover,
 .filterBtn[aria-expanded="true"] {
-  background: var(--jade);
+  background: var(--berry);
 }
 .metric[aria-pressed="true"] {
-  outline-color: #0c4e34;
+  outline-color: #416ed9;
 }
 .m1 .statIcon {
-  background: #c7dce1;
+  background: #b49aff;
 }
 .m0 .statIcon {
-  background: #f2ba47;
+  background: #70bfff;
 }
 .s1 {
-  background: #d9e6ec;
-  color: #244554;
+  background: #e9deff;
+  color: #452780;
 }
 [data-theme="dark"] .priority.High,
 [data-theme="dark"] [role="alert"],
@@ -665,4 +664,16 @@ footer,
   .twinkle {
     animation: none;
   }
+}
+
+.m2 .statIcon {
+  background: #ff87aa;
+}
+.s0 {
+  background: #d3f1ff;
+  color: #104677;
+}
+.s2 {
+  background: #ffdae6;
+  color: #811739;
 }
