@@ -39,7 +39,7 @@ Open [the login page](http://localhost:5173/login). Vite proxies /api/ to port 5
 
 ## Access and appearance
 
-Select Student, Staff or Warden on either authentication page. Only students can register. The API rejects privileged signup requests with HTTP 403. Staff and wardens use accounts issued by hostel administration. Sign-in checks the selected role against the saved account after password verification. Dark mode is the default. The header switch saves your preference in this browser.
+Select Student, Staff or Warden at sign-in. The registration page has no role selector. Legacy staff and warden registration links redirect to sign-in. Only students can register. The API rejects privileged signup requests with HTTP 403. Staff and wardens use accounts issued by hostel administration. Sign-in checks the selected role against the saved account after password verification. Dark mode is the default. The header switch saves your preference in this browser.
 
 ## Local demo accounts
 

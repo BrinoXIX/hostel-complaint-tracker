@@ -311,13 +311,12 @@ export function AuthPage({ children, register, role }) {
             <a href="#faq">FAQs</a>
           </nav>
           <ThemeSwitch />
-          <Link
-            className="headerCta"
-            to={(register ? "/login" : "/register") + "?role=" + role}
-          >
-            {register ? "Sign in" : "Join RESOLV"}
-            <ArrowUpRight size={17} />
-          </Link>
+          {(register || role === "student") && (
+            <Link className="headerCta" to={register ? "/login" : "/register"}>
+              {register ? "Sign in" : "Student signup"}
+              <ArrowUpRight size={17} />
+            </Link>
+          )}
         </div>
       </header>
       <main className="wrap landing">

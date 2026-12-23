@@ -60,6 +60,7 @@ function Auth({ register = false }) {
     toggle(false);
   }
   if (user) return <Navigate to={"/" + user.role} replace />;
+  if (restricted) return <Navigate to={"/login?role=" + role} replace />;
   async function submit(e) {
     e.preventDefault();
     if (restricted || busy) return;
@@ -85,161 +86,134 @@ function Auth({ register = false }) {
   return (
     <AuthPage register={register} role={role}>
       <section className="panel auth" id="account">
-        <h1>{register ? "Account registration" : "Welcome back"}</h1>
-        <div className="portals" role="group" aria-label="Account type">
-          {[
-            [GraduationCap, "student"],
-            [Wrench, "staff"],
-            [ShieldCheck, "warden"],
-          ].map(([Icon, value]) => (
+        <h1>{register ? "Student registration" : "Welcome back"}</h1>
+        {!register && (
+          <div className="portals" role="group" aria-label="Account type">
+            {[
+              [GraduationCap, "student"],
+              [Wrench, "staff"],
+              [ShieldCheck, "warden"],
+            ].map(([Icon, value]) => (
+              <button
+                key={value}
+                type="button"
+                disabled={busy}
+                aria-pressed={role === value}
+                onClick={() => choose(value)}
+              >
+                <Icon size={19} />
+                {value}
+              </button>
+            ))}
+          </div>
+        )}
+        <p className="portalIntro">
+          {register
+            ? "Only students can register. Staff and wardens receive accounts from the hostel office."
+            : {
+                student: "Sign in to report and track hostel issues.",
+                staff: "Use your staff account to manage assigned repairs.",
+                warden:
+                  "Use your warden account to oversee campus maintenance.",
+              }[role]}
+        </p>
+        <form onSubmit={submit} className="grid gap-4">
+          {register && (
+            <>
+              <label>
+                Full name
+                <input name="name" required maxLength={80} />
+              </label>
+              <div className="grid grid-cols-2 gap-3">
+                <label>
+                  Hostel block
+                  <input name="hostelBlock" required maxLength={30} />
+                </label>
+                <label>
+                  Room number
+                  <input name="roomNumber" required maxLength={20} />
+                </label>
+              </div>
+            </>
+          )}
+          <label>
+            Email address
+            <div className="field">
+              <Mail />
+              <input
+                autoComplete="email"
+                type="email"
+                name="email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                placeholder="you@campus.edu"
+                required
+              />
+            </div>
+          </label>
+          <label>
+            Password
+            <div className="field">
+              <LockKeyhole />
+              <input
+                autoComplete={register ? "new-password" : "current-password"}
+                type={show ? "text" : "password"}
+                name="password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                placeholder={
+                  register ? "At least 8 characters" : "Enter your password"
+                }
+                required
+                minLength={8}
+              />
+              <button
+                aria-label={show ? "Hide password" : "Show password"}
+                type="button"
+                onClick={() => toggle(!show)}
+              >
+                {show ? <EyeOff /> : <Eye />}
+              </button>
+            </div>
+          </label>
+          {error && <p role="alert">{error}</p>}
+          <button className="primary mt-1" disabled={busy}>
+            {busy ? "Please wait…" : register ? "Create account" : "Sign in"}{" "}
+            <ArrowRight size={18} />
+          </button>
+        </form>
+        <p className="text-center mt-5">
+          {role !== "student" ? (
+            "Contact the hostel office for account access."
+          ) : register ? (
+            <>
+              Already registered? <Link to="/login">Sign in</Link>
+            </>
+          ) : (
+            <>
+              New student? <Link to="/register">Create an account</Link>
+            </>
+          )}
+        </p>
+        {demo && !register && (
+          <div className="demo">
             <button
-              key={value}
               type="button"
-              disabled={busy}
-              aria-pressed={role === value}
-              onClick={() => choose(value)}
+              onClick={() => {
+                setEmail(
+                  {
+                    student: "student1",
+                    staff: "staff1",
+                    warden: "warden",
+                  }[role] + "@campus.edu",
+                );
+                setPassword("Campus@123");
+                setError("");
+              }}
             >
-              <Icon size={19} />
-              {value}
-            </button>
-          ))}
-        </div>
-        {restricted ? (
-          <div className="restricted" key={role}>
-            <LockKeyhole size={30} />
-            <h2>
-              {role === "staff" ? "Staff" : "Warden"} registration is restricted
-            </h2>
-            <p>
-              Only hostel administration can issue {role} accounts. Contact the
-              hostel office to request access.
-            </p>
-            <Link className="primary" to={"/login?role=" + role}>
-              Sign in as {role}
-              <ArrowRight size={17} />
-            </Link>
-            <button onClick={() => choose("student")}>
-              Register as a student
+              Use local {role} demo
             </button>
           </div>
-        ) : (
-          <>
-            <p className="portalIntro">
-              {register
-                ? "Create your student account."
-                : {
-                    student: "Sign in to report and track hostel issues.",
-                    staff: "Use your staff account to manage assigned repairs.",
-                    warden:
-                      "Use your warden account to oversee campus maintenance.",
-                  }[role]}
-            </p>
-            <form onSubmit={submit} className="grid gap-4">
-              {register && (
-                <>
-                  <label>
-                    Full name
-                    <input name="name" required maxLength={80} />
-                  </label>
-                  <div className="grid grid-cols-2 gap-3">
-                    <label>
-                      Hostel block
-                      <input name="hostelBlock" required maxLength={30} />
-                    </label>
-                    <label>
-                      Room number
-                      <input name="roomNumber" required maxLength={20} />
-                    </label>
-                  </div>
-                </>
-              )}
-              <label>
-                Email address
-                <div className="field">
-                  <Mail />
-                  <input
-                    autoComplete="email"
-                    type="email"
-                    name="email"
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    placeholder="you@campus.edu"
-                    required
-                  />
-                </div>
-              </label>
-              <label>
-                Password
-                <div className="field">
-                  <LockKeyhole />
-                  <input
-                    autoComplete={
-                      register ? "new-password" : "current-password"
-                    }
-                    type={show ? "text" : "password"}
-                    name="password"
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    placeholder={
-                      register ? "At least 8 characters" : "Enter your password"
-                    }
-                    required
-                    minLength={8}
-                  />
-                  <button
-                    aria-label={show ? "Hide password" : "Show password"}
-                    type="button"
-                    onClick={() => toggle(!show)}
-                  >
-                    {show ? <EyeOff /> : <Eye />}
-                  </button>
-                </div>
-              </label>
-              {error && <p role="alert">{error}</p>}
-              <button className="primary mt-1" disabled={busy}>
-                {busy
-                  ? "Please wait…"
-                  : register
-                    ? "Create account"
-                    : "Sign in"}{" "}
-                <ArrowRight size={18} />
-              </button>
-            </form>
-            <p className="text-center mt-5">
-              {register
-                ? "Already registered?"
-                : role === "student"
-                  ? "New student?"
-                  : "Need an account?"}{" "}
-              <Link to={(register ? "/login" : "/register") + "?role=" + role}>
-                {register
-                  ? "Sign in"
-                  : role === "student"
-                    ? "Create an account"
-                    : "Access requirements"}
-              </Link>
-            </p>
-            {demo && !register && (
-              <div className="demo">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setEmail(
-                      {
-                        student: "student1",
-                        staff: "staff1",
-                        warden: "warden",
-                      }[role] + "@campus.edu",
-                    );
-                    setPassword("Campus@123");
-                    setError("");
-                  }}
-                >
-                  Use local {role} demo
-                </button>
-              </div>
-            )}
-          </>
         )}
       </section>
     </AuthPage>
