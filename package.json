@@ -2,9 +2,14 @@
   "name": "resolv",
   "private": true,
   "type": "module",
-  "engines": { "node": "24.x" },
+  "engines": {
+    "node": "24.x"
+  },
   "scripts": {
     "build": "npm --prefix client run build",
     "test": "npm --prefix server test"
+  },
+  "dependencies": {
+    "nodemailer": "^11.4.1"
   }
 }

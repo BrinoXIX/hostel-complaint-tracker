@@ -1,13 +1,13 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": null,
-  "installCommand": "npm ci --include=dev --prefix client",
+  "installCommand": "npm ci && npm ci --include=dev --prefix client",
   "buildCommand": "npm run build",
   "outputDirectory": "client/dist",
   "rewrites": [
     {
-      "source": "/api/:path*",
-      "destination": "https://pdnxwfepjdtsufevalyl.supabase.co/functions/v1/api/:path*"
+      "source": "/api/:group(auth|users|complaints|analytics)/:path*",
+      "destination": "https://pdnxwfepjdtsufevalyl.supabase.co/functions/v1/api/:group/:path*"
     },
     {
       "source": "/(login|register|student|staff|warden|warden/analytics)",

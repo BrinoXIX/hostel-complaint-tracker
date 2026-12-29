@@ -133,3 +133,11 @@ Run npm ci in both server and client. Run npm test and npm run build from the re
 ## Operational notes
 
 Use platform-level rate limiting in addition to the per-instance login limiter. The browser stores bearer tokens locally. Maintain CSP, use HTTPS, log out on shared devices, and restrict public registration as needed before collecting real student data. Keep scheduled backups and review storage and function quotas. Vercel builds the main branch automatically for the resolv project.
+
+## Student email verification
+
+New students submit the same registration form twice. The first POST to `/api/auth/register` returns 202 with `verificationRequired`. The second includes the six-digit `code` and returns 201 with the session. Only the verified request creates a student. Existing accounts keep their current credentials. The client keeps pending details in memory only.
+
+Apply the verification migration after the existing migrations. Install root dependencies with `npm ci`. Set GMAIL_USER and GMAIL_APP_PASSWORD in Vercel Production, mark the password Sensitive and redeploy. Never use a VITE_ prefix for secrets. The Vercel function uses Gmail SMTP over TLS on port 465. The Edge Function sends a random delivery ticket to the fixed production mail URL. The mailer redeems it once at POST /api/auth/mail-claim and receives a destination and code only from that private exchange. If hosting elsewhere, change both deployment URLs. For local testing use a local MAIL_URL handler that redeems tickets against your local API. The integration tests simulate delivery without sending mail.
+
+Codes expire after 10 minutes or five attempts. A new code replaces the previous one after a 60-second cooldown. Expired rows are pruned on the next request. An unavailable sender prevents new registration. Deploy the frontend and sender before updating the Supabase API using supabase/prepare.js and the existing function deployment process.

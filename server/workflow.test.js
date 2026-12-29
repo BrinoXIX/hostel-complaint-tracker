@@ -4,7 +4,21 @@ import request from "supertest";
 import { PGlite } from "@electric-sql/pglite";
 import { readFileSync } from "node:fs";
 import { setTestDb } from "./db.js";
+let delivered;
 async function setup(t) {
+  const original = globalThis.fetch;
+  process.env.MAIL_URL = "https://mail.invalid";
+  t.after(() => {
+    globalThis.fetch = original;
+  });
+  globalThis.fetch = async (url, options) => {
+    if (url !== process.env.MAIL_URL) return original(url, options);
+    const payload = JSON.parse(options.body);
+    const claim = () => request(app).post("/api/auth/mail-claim").send(payload);
+    delivered = (await claim().expect(200)).body;
+    await claim().expect(403);
+    return Response.json({ sent: true });
+  };
   const db = new PGlite();
   setTestDb(db);
   t.after(() => db.close());
@@ -12,6 +26,15 @@ async function setup(t) {
     readFileSync(
       new URL(
         "../supabase/migrations/202612220001_hostel.sql",
+        import.meta.url,
+      ),
+      "utf8",
+    ),
+  );
+  await db.exec(
+    readFileSync(
+      new URL(
+        "../supabase/migrations/202612300001_verification.sql",
         import.meta.url,
       ),
       "utf8",
@@ -72,10 +95,23 @@ test("hostel integration", async (t) => {
         .post("/api/auth/register")
         .send({ ...applicant, specialization: "Plumbing" })
         .expect(400);
-      const { body } = await api
-        .post("/api/auth/register")
-        .send({ ...applicant, role: "student" })
-        .expect(201);
+      const signup = (extra) =>
+        api.post("/api/auth/register").send({ ...applicant, ...extra });
+      const pending = await signup({}).expect(202);
+      assert.equal(pending.body.token, undefined);
+      assert.equal(delivered.email, applicant.email);
+      await api
+        .post("/api/auth/login")
+        .send({ email: applicant.email, password: applicant.password })
+        .expect(401);
+      await signup({}).expect(429);
+      await signup({
+        code: delivered.code === "111111" ? "222222" : "111111",
+      }).expect(400);
+      const { body } = await signup({
+        role: "student",
+        code: delivered.code,
+      }).expect(201);
       const login = { email: applicant.email, password: applicant.password };
       for (const role of ["staff", "warden"]) {
         const denied = await api
@@ -194,17 +230,19 @@ test("Cloudinary stream and asset deletion with mocked provider", async (t) => {
   process.env.CLOUDINARY_API_SECRET = "mock";
   const { app } = await import("./app.js?mock");
   const api = request(app);
+  const payload = {
+    email: "mock@example.edu",
+    password: "pass1234",
+    hostelBlock: "A",
+    roomNumber: "8",
+    name: "Test",
+  };
+  await api.post("/api/auth/register").send(payload).expect(202);
   const {
     body: { token },
   } = await api
     .post("/api/auth/register")
-    .send({
-      email: "mock@example.edu",
-      password: "pass1234",
-      hostelBlock: "A",
-      roomNumber: "8",
-      name: "Test",
-    })
+    .send({ ...payload, code: delivered.code })
     .expect(201);
   const auth = "Bearer " + token;
   let destroyed;
@@ -248,4 +286,29 @@ test("Cloudinary stream and asset deletion with mocked provider", async (t) => {
     .set("Authorization", auth)
     .expect(204);
   assert.equal(destroyed, "hostel/123");
+});
+
+test("Five failed guesses block a correct code and expired codes fail", async (t) => {
+  await setup(t);
+  const api = request(app);
+  const { query } = await import("./db.js");
+  const submit = (code) =>
+    api
+      .post("/api/auth/register")
+      .send({
+        email: "limit@example.org",
+        name: "Demo",
+        password: "pass1234",
+        roomNumber: "5",
+        hostelBlock: "A",
+        code,
+      });
+  await submit().expect(202);
+  for (let i = 0; i < 5; i++)
+    await submit(delivered.code === "999999" ? "111111" : "999999").expect(400);
+  await submit(delivered.code).expect(400);
+  await query(
+    "update hostel.verification set sent=now()-interval '11 minutes', attempts=0",
+  );
+  await submit(delivered.code).expect(400);
 });

@@ -1,3 +1,5 @@
+import { createHmac, randomBytes } from "node:crypto";
+import { query } from "./db.js";
 import { fileURLToPath } from "node:url";
 import env from "./config.js";
 import { Buffer } from "node:buffer";
@@ -101,6 +103,66 @@ const limiter = rateLimit({
   limit: 40,
   message: { message: "Try again later", errors: [] },
 });
+// The mail function can redeem each random delivery ticket once. Neither
+// the six-digit code nor the raw delivery ticket is stored in Postgres.
+const digest = (...parts) =>
+  createHmac("sha256", env.JWT_SECRET)
+    .update(JSON.stringify(parts))
+    .digest("hex");
+const mailCode = (ticket) =>
+  String(
+    parseInt(digest("delivery", ticket).slice(0, 12), 16) % 1000000,
+  ).padStart(6, "0");
+app.post("/api/auth/mail-claim", async (req, res) => {
+  const { ticket } = z
+    .strictObject({ ticket: z.string().regex(/^[a-f0-9]{64}$/) })
+    .parse(req.body);
+  const [record] = await query(
+    "update hostel.verification set delivery=null where delivery=$1 and sent>now()-interval '1 minute' returning email",
+    [digest("ticket", ticket)],
+  );
+  if (!record) fail(403, "Invalid delivery ticket");
+  res
+    .set("Cache-Control", "no-store")
+    .json({ email: record.email, code: mailCode(ticket) });
+});
+async function sendCode(email) {
+  const ticket = randomBytes(32).toString("hex");
+  const hash = digest("signup", email, mailCode(ticket));
+  await query(
+    "delete from hostel.verification where sent < now()-interval '10 minutes'",
+  );
+  const rows = await query(
+    `insert into hostel.verification(email,digest,delivery) values($1,$2,$3)
+ on conflict(email) do update set digest=excluded.digest, delivery=excluded.delivery, sent=now(), attempts=0
+ where verification.sent<=now()-interval '60 seconds' returning email`,
+    [email, hash, digest("ticket", ticket)],
+  );
+  if (!rows.length)
+    fail(
+      429,
+      "A code was requested recently. Wait one minute before trying again.",
+    );
+  const url = env.HOSTEL_EDGE
+    ? "https://resolv-campus.vercel.app/api/send-code"
+    : env.MAIL_URL;
+  try {
+    const response = await fetch(url, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ ticket }),
+      signal: AbortSignal.timeout(16000),
+      redirect: "error",
+    });
+    if (!response.ok || !(await response.json()).sent) throw Error();
+  } catch {
+    await query(
+      "delete from hostel.verification where email=$1 and digest=$2",
+      [email, hash],
+    );
+    fail(503, "Email delivery is unavailable. Please try again later.");
+  }
+}
 app.post("/api/auth/register", limiter, async (req, res) => {
   // The public endpoint cannot provision privileged accounts, even for direct API calls.
   if (req.body?.role !== undefined && req.body.role !== "student")
@@ -108,14 +170,34 @@ app.post("/api/auth/register", limiter, async (req, res) => {
       403,
       "Staff and warden accounts must be issued by hostel administration.",
     );
-  const { password, ...fields } = z
+  const { password, code, ...fields } = z
     .strictObject({
       ...credentials,
       ...location,
       name: str(80),
+      code: z
+        .string()
+        .regex(/^\d{6}$/)
+        .optional(),
       role: z.literal("student").optional(),
     })
     .parse(req.body);
+  if (await User.byEmail(fields.email)) fail(409, "Email already registered");
+  if (!code) {
+    await sendCode(fields.email);
+    return res.status(202).json({ verificationRequired: true });
+  }
+  // Serialize guesses and invalidate the code atomically on the first match.
+  const [check] = await query(
+    `update hostel.verification set attempts=case when digest=$2 then 5 else attempts+1 end
+ where email=$1 and attempts<5 and sent>now()-interval '10 minutes' returning digest=$2 as valid`,
+    [fields.email, digest("signup", fields.email, code)],
+  );
+  if (!check?.valid)
+    fail(
+      400,
+      "Incorrect or expired code. After five attempts, request a new code.",
+    );
   const user = await User.create({
     ...fields,
     role: "student",

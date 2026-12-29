@@ -46,6 +46,14 @@ function Auth({ register = false }) {
     [busy, setBusy] = useState(false);
   const [email, setEmail] = useState(""),
     [password, setPassword] = useState("");
+  const [pending, setPending] = useState(null),
+    [code, setCode] = useState(""),
+    [wait, setWait] = useState(0);
+  useEffect(() => {
+    if (!wait) return;
+    const timer = setTimeout(() => setWait(wait - 1), 1000);
+    return () => clearTimeout(timer);
+  }, [wait]);
   const [params, setParams] = useSearchParams();
   const role = ["student", "staff", "warden"].includes(params.get("role"))
     ? params.get("role")
@@ -61,16 +69,26 @@ function Auth({ register = false }) {
   }
   if (user) return <Navigate to={"/" + user.role} replace />;
   if (restricted) return <Navigate to={"/login?role=" + role} replace />;
-  async function submit(e) {
+  async function submit(e, resend = false) {
     e.preventDefault();
     if (restricted || busy) return;
     setBusy(true);
     setError("");
     try {
+      const details = pending || {
+        ...Object.fromEntries(new FormData(e.currentTarget)),
+        role,
+      };
       const { data } = await api.post(
         register ? "/auth/register" : "/auth/login",
-        { ...Object.fromEntries(new FormData(e.currentTarget)), role },
+        pending && !resend ? { ...details, code } : details,
       );
+      if (data.verificationRequired) {
+        setPending(details);
+        setWait(60);
+        setCode("");
+        return;
+      }
       if (data.user.role !== role) {
         setError("Select the sign-in tab for your account.");
         return;
@@ -83,6 +101,57 @@ function Auth({ register = false }) {
       setBusy(false);
     }
   }
+  if (pending)
+    return (
+      <AuthPage register role="student">
+        <section className="panel auth" id="account">
+          <h1>Check your email</h1>
+          <p className="portalIntro break-words" role="status">
+            We sent a six-digit code to <strong>{pending.email}</strong>. It
+            expires in 10 minutes.
+          </p>
+          <form className="grid gap-4" onSubmit={submit}>
+            <label>
+              Verification code
+              <input
+                autoFocus
+                autoComplete="one-time-code"
+                inputMode="numeric"
+                required
+                pattern="[0-9]{6}"
+                maxLength={6}
+                value={code}
+                onChange={(e) => setCode(e.target.value.replace(/\D/g, ""))}
+                className="text-center text-2xl tracking-[.3em]"
+                placeholder="000000"
+              />
+            </label>
+            {error && <p role="alert">{error}</p>}
+            <button className="primary" disabled={busy || code.length !== 6}>
+              {busy ? "Please wait…" : "Verify and continue"}
+            </button>
+            <button
+              type="button"
+              disabled={busy || wait > 0}
+              onClick={(e) => submit(e, true)}
+            >
+              {wait ? "Resend in " + wait + "s" : "Resend code"}
+            </button>
+            <button
+              type="button"
+              disabled={busy}
+              onClick={() => {
+                setPending(null);
+                setError("");
+                setCode("");
+              }}
+            >
+              Edit registration
+            </button>
+          </form>
+        </section>
+      </AuthPage>
+    );
   return (
     <AuthPage register={register} role={role}>
       <section className="panel auth" id="account">
@@ -178,7 +247,11 @@ function Auth({ register = false }) {
           </label>
           {error && <p role="alert">{error}</p>}
           <button className="primary mt-1" disabled={busy}>
-            {busy ? "Please wait…" : register ? "Create account" : "Sign in"}{" "}
+            {busy
+              ? "Please wait…"
+              : register
+                ? "Send verification code"
+                : "Sign in"}{" "}
             <ArrowRight size={18} />
           </button>
         </form>
