@@ -1,3 +1,4 @@
+import logo from "../mail-logo.js";
 import nodemailer from "nodemailer";
 
 export default async function handler(req, res) {
@@ -37,13 +38,10 @@ export default async function handler(req, res) {
     });
     // A database-only diagnostic ticket can check SMTP without sending mail.
     // Public signup only accepts valid emails, so cannot select this marker.
-    if (email === "smtp-health-check") {
-      await smtp.verify();
-      return res.json({ verified: true });
-    }
-    await smtp.sendMail({
+    const diagnostic = email === "smtp-health-check";
+    const message = {
       from: { name: "RESOLV", address: user },
-      to: { address: email, name: "" },
+      to: diagnostic ? "preview@example.invalid" : email,
       subject: "Verify your RESOLV account",
       text:
         "Your RESOLV verification code is " +
@@ -53,13 +51,33 @@ export default async function handler(req, res) {
       attachments: [
         {
           filename: "resolv.png",
-          path: process.cwd() + "/client/public/logo.png",
+          content: Buffer.from(logo, "base64"),
+          contentType: "image/png",
           cid: "logo@resolv",
         },
       ],
-    });
+    };
+    if (diagnostic) {
+      const preview = await nodemailer
+        .createTransport({ streamTransport: true, buffer: true })
+        .sendMail(message);
+      if (
+        !preview.message.includes("image/png") ||
+        !preview.message.includes("logo@resolv")
+      )
+        throw Error();
+      await smtp.verify();
+      return res.json({ verified: true, rendered: true });
+    }
+    const result = await smtp.sendMail(message);
+    if (!result.accepted?.length) throw Error();
     return res.json({ sent: true });
-  } catch {
+  } catch (error) {
+    console.error(
+      "Verification mail failed",
+      error.code || "MAIL",
+      error.responseCode || 0,
+    );
     return res.status(502).end();
   }
 }
