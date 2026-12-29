@@ -1,3 +1,4 @@
+import { randomBytes } from "node:crypto";
 import logo from "../mail-logo.js";
 import nodemailer from "nodemailer";
 
@@ -39,15 +40,18 @@ export default async function handler(req, res) {
     // A database-only diagnostic ticket can check SMTP without sending mail.
     // Public signup only accepts valid emails, so cannot select this marker.
     const diagnostic = email === "smtp-health-check";
+    const reference = "R-" + randomBytes(3).toString("hex").toUpperCase();
     const message = {
       from: { name: "RESOLV", address: user },
       to: diagnostic ? "preview@example.invalid" : email,
-      subject: "Verify your RESOLV account",
+      subject: "RESOLV student verification · " + reference,
       text:
-        "Your RESOLV verification code is " +
+        "Request " +
+        reference +
+        ". Your RESOLV verification code is " +
         code +
         ". It expires in 10 minutes. Never share it.",
-      html: `<div style="background:#f5f6fb;padding:26px;font:16px Arial;color:#161e38"><div style="max-width:480px;margin:auto;background:white;border-radius:18px;padding:28px"><b style="font-size:23px"><img width="42" alt="" style="vertical-align:middle" src="cid:logo@resolv"> RESOLV</b><h2>Verify your student email</h2><p>Enter this code on the registration screen to finish creating your account.</p><div style="background:#3849dc;color:white;padding:20px;border-radius:12px;font:bold 32px monospace;letter-spacing:6px;text-align:center">${code}</div><p>Expires in 10 minutes. Never share this code.</p><small>If you didn’t sign up for RESOLV, you can ignore this email.</small></div></div>`,
+      html: `<div style="background:#f5f6fb;padding:26px;font:16px Arial;color:#161e38"><div style="max-width:480px;margin:auto;background:white;border-radius:18px;padding:28px"><b style="font-size:23px"><img width="42" alt="" style="vertical-align:middle" src="cid:logo@resolv"> RESOLV</b><h2>Verify your student email</h2><p>Use this code only if your registration screen shows <strong>${reference}</strong>.</p><div style="background:#3849dc;color:white;padding:20px;border-radius:12px;font:bold 32px monospace;letter-spacing:6px;text-align:center">${code}</div><p>Expires in 10 minutes. Never share this code.</p><small>If you didn’t sign up for RESOLV, you can ignore this email.</small></div></div>`,
       attachments: [
         {
           filename: "resolv.png",
@@ -71,7 +75,7 @@ export default async function handler(req, res) {
     }
     const result = await smtp.sendMail(message);
     if (!result.accepted?.length) throw Error();
-    return res.json({ sent: true });
+    return res.json({ sent: true, reference });
   } catch (error) {
     console.error(
       "Verification mail failed",

@@ -154,7 +154,10 @@ async function sendCode(email) {
       signal: AbortSignal.timeout(16000),
       redirect: "error",
     });
-    if (!response.ok || !(await response.json()).sent) throw Error();
+    if (!response.ok) throw Error();
+    const delivery = await response.json();
+    if (!delivery.sent) throw Error();
+    return delivery.reference;
   } catch {
     await query(
       "delete from hostel.verification where email=$1 and digest=$2",
@@ -184,19 +187,25 @@ app.post("/api/auth/register", limiter, async (req, res) => {
     .parse(req.body);
   if (await User.byEmail(fields.email)) fail(409, "Email already registered");
   if (!code) {
-    await sendCode(fields.email);
-    return res.status(202).json({ verificationRequired: true });
+    const reference = await sendCode(fields.email);
+    return res.status(202).json({ verificationRequired: true, reference });
   }
   // Serialize guesses and invalidate the code atomically on the first match.
   const [check] = await query(
     `update hostel.verification set attempts=case when digest=$2 then 5 else attempts+1 end
- where email=$1 and attempts<5 and sent>now()-interval '10 minutes' returning digest=$2 as valid`,
+ where email=$1 and attempts<5 and sent>now()-interval '10 minutes' returning digest=$2 as valid, attempts`,
     [fields.email, digest("signup", fields.email, code)],
   );
-  if (!check?.valid)
+  if (!check || (!check.valid && check.attempts >= 5))
     fail(
       400,
-      "Incorrect or expired code. After five attempts, request a new code.",
+      "This code has expired or reached its attempt limit. Request a new code.",
+    );
+  if (!check.valid)
+    fail(
+      400,
+      "That code doesn’t match. Check the newest email. Attempts remaining: " +
+        (5 - check.attempts),
     );
   const user = await User.create({
     ...fields,

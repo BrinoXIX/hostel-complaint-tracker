@@ -17,7 +17,7 @@ async function setup(t) {
     const claim = () => request(app).post("/api/auth/mail-claim").send(payload);
     delivered = (await claim().expect(200)).body;
     await claim().expect(403);
-    return Response.json({ sent: true });
+    return Response.json({ sent: true, reference: "R-ABC123" });
   };
   const db = new PGlite();
   setTestDb(db);
@@ -99,6 +99,7 @@ test("hostel integration", async (t) => {
         api.post("/api/auth/register").send({ ...applicant, ...extra });
       const pending = await signup({}).expect(202);
       assert.equal(pending.body.token, undefined);
+      assert.equal(pending.body.reference, "R-ABC123");
       assert.equal(delivered.email, applicant.email);
       await api
         .post("/api/auth/login")
@@ -293,16 +294,14 @@ test("Five failed guesses block a correct code and expired codes fail", async (t
   const api = request(app);
   const { query } = await import("./db.js");
   const submit = (code) =>
-    api
-      .post("/api/auth/register")
-      .send({
-        email: "limit@example.org",
-        name: "Demo",
-        password: "pass1234",
-        roomNumber: "5",
-        hostelBlock: "A",
-        code,
-      });
+    api.post("/api/auth/register").send({
+      email: "limit@example.org",
+      name: "Demo",
+      password: "pass1234",
+      roomNumber: "5",
+      hostelBlock: "A",
+      code,
+    });
   await submit().expect(202);
   for (let i = 0; i < 5; i++)
     await submit(delivered.code === "999999" ? "111111" : "999999").expect(400);

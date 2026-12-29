@@ -46,6 +46,7 @@ function Auth({ register = false }) {
     [busy, setBusy] = useState(false);
   const [email, setEmail] = useState(""),
     [password, setPassword] = useState("");
+  const [reference, setReference] = useState("");
   const [pending, setPending] = useState(null),
     [code, setCode] = useState(""),
     [wait, setWait] = useState(0);
@@ -84,6 +85,7 @@ function Auth({ register = false }) {
         pending && !resend ? { ...details, code } : details,
       );
       if (data.verificationRequired) {
+        setReference(data.reference || "");
         setPending(details);
         setWait(60);
         setCode("");
@@ -108,8 +110,21 @@ function Auth({ register = false }) {
           <h1>Check your email</h1>
           <p className="portalIntro break-words" role="status">
             We sent a six-digit code to <strong>{pending.email}</strong>. It
-            expires in 10 minutes.
+            expires in 10 minutes. Requesting another code cancels the previous
+            one.
           </p>
+          <div
+            className="mb-5 rounded-xl p-4 text-sm"
+            style={{ background: "var(--tint)" }}
+            aria-live="polite"
+          >
+            {reference && (
+              <div className="mb-1">
+                Look for <strong>{reference}</strong> in the email subject.
+              </div>
+            )}
+            Check Spam or Junk if you don’t see the newest message.
+          </div>
           <form className="grid gap-4" onSubmit={submit}>
             <label>
               Verification code
