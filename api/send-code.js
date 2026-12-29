@@ -35,6 +35,12 @@ export default async function handler(req, res) {
       greetingTimeout: 5000,
       socketTimeout: 9000,
     });
+    // A database-only diagnostic ticket can check SMTP without sending mail.
+    // Public signup only accepts valid emails, so cannot select this marker.
+    if (email === "smtp-health-check") {
+      await smtp.verify();
+      return res.json({ verified: true });
+    }
     await smtp.sendMail({
       from: { name: "RESOLV", address: user },
       to: { address: email, name: "" },
