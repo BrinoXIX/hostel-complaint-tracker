@@ -95,6 +95,49 @@ function Chart({ title, rows, average, donut }) {
     </section>
   );
 }
+function download(data) {
+  const rows = [
+    ["Measure", "Group", "Value", "Reviews"],
+    ["Total", "All", data.total, ""],
+    ["Average hours", "All", data.averageHours, ""],
+  ];
+  for (const key of [
+    "status",
+    "category",
+    "block",
+    "hours",
+    "categoryRatings",
+    "staffRatings",
+  ]) {
+    for (const item of data[key])
+      rows.push([
+        key,
+        item.name || item._id || "Unassigned",
+        item.count ?? item.average,
+        item.reviews ?? "",
+      ]);
+  }
+  // Escape CSV delimiters and keep spreadsheet programs from executing labels.
+  function cell(value) {
+    const text = String(value ?? "");
+    return (
+      '"' +
+      (/^\s*[=+@-]/.test(text) ? "'" : "") +
+      text.replaceAll('"', '""') +
+      '"'
+    );
+  }
+  const url = URL.createObjectURL(
+    new Blob([rows.map((row) => row.map(cell).join(",")).join("\r\n")], {
+      type: "text/csv;charset=utf-8",
+    }),
+  );
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = "RESOLV-analytics.csv";
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
 export default function Analytics({ user }) {
   const [data, set] = useState(),
     [error, fail] = useState("");
@@ -114,7 +157,12 @@ export default function Analytics({ user }) {
           View complaints <ArrowUpRight size={18} />
         </Link>
       </Welcome>
-      <h2 className="my-5">All blocks · All time</h2>
+      <div className="reportBar">
+        <h2>All blocks · All time</h2>
+        <button className="primary" onClick={() => download(data)}>
+          Export CSV
+        </button>
+      </div>
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-5">
         {Object.entries({
           "Total complaints": data.total,
@@ -130,7 +178,7 @@ export default function Analytics({ user }) {
           </div>
         ))}
       </div>
-      <div className="grid md:grid-cols-2 gap-5">
+      <div className="grid md:grid-cols-2 gap-5 reports">
         <Chart
           title="Average resolution time (hours)"
           rows={data.hours}

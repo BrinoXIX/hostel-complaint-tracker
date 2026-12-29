@@ -7,6 +7,8 @@ import {
   Flag,
   UserRound,
   SlidersHorizontal,
+  Bookmark,
+  RefreshCw,
   MapPin,
   BookOpen,
   Users,
@@ -338,6 +340,26 @@ export default function Board({ user }) {
   const [filters, toggle] = useState(false),
     [expanded, expand] = useState(""),
     [box, setBox] = useState("");
+  const storageKey = "resolv-view-" + user.id;
+  const [saved, setSaved] = useState(() => {
+    try {
+      return JSON.parse(localStorage.getItem(storageKey));
+    } catch {
+      return null;
+    }
+  });
+  function saveView(view) {
+    try {
+      if (view) localStorage.setItem(storageKey, JSON.stringify(view));
+      else localStorage.removeItem(storageKey);
+      setSaved(view);
+      setNotice(
+        view ? "Filter saved on this device." : "Saved filter removed.",
+      );
+    } catch {
+      setError("Browser storage unavailable.");
+    }
+  }
   const current = useLocation();
   const tickets = () =>
     document.getElementById("tickets")?.scrollIntoView({ block: "start" });
@@ -438,7 +460,7 @@ export default function Board({ user }) {
                 <input
                   type="search"
                   aria-label="Search"
-                  placeholder="Search..."
+                  placeholder="Search…"
                   maxLength={100}
                   value={params.search || ""}
                   onChange={(e) => filter("search", e.target.value)}
@@ -453,6 +475,42 @@ export default function Board({ user }) {
                 Filters {selected.length || ""}
               </button>
             </div>
+          </div>
+          <div className="queueBar">
+            <button
+              disabled={loading}
+              onClick={() => {
+                setError("");
+                refresh((v) => v + 1);
+              }}
+            >
+              <RefreshCw size={15} />
+              {loading ? "Updating…" : "Refresh"}
+            </button>
+            {saved && (
+              <>
+                <button
+                  title={Object.values(saved).join(" · ")}
+                  onClick={() => focus(saved)}
+                >
+                  <Bookmark size={15} fill="currentColor" />
+                  My filter
+                </button>
+                <button
+                  aria-label="Remove saved filter"
+                  title="Remove saved filter"
+                  onClick={() => saveView(null)}
+                >
+                  <X size={15} />
+                </button>
+              </>
+            )}
+            {selected.length > 0 && (
+              <button onClick={() => saveView(Object.fromEntries(selected))}>
+                <Bookmark size={15} />
+                {saved ? "Replace filter" : "Save filter"}
+              </button>
+            )}
           </div>
           {filters && (
             <div className="flex gap-2 flex-wrap px-5 pb-4">
@@ -526,6 +584,20 @@ export default function Board({ user }) {
             {data?.items.map((c) => {
               const Icon =
                 services.find((s) => s.name === c.category)?.Icon || Wrench;
+              const hours = Math.max(
+                0,
+                Math.floor(
+                  (new Date(c.resolvedAt || Date.now()) -
+                    new Date(c.createdAt)) /
+                    3600000,
+                ),
+              );
+              const duration =
+                hours >= 24
+                  ? Math.floor(hours / 24) + "d " + (hours % 24) + "h"
+                  : hours
+                    ? hours + "h"
+                    : "<1h";
               const show = expanded === c._id;
               return (
                 <article
@@ -559,7 +631,11 @@ export default function Board({ user }) {
                           day: "numeric",
                           month: "short",
                           year: "numeric",
-                        })}
+                        })}{" "}
+                        ·{" "}
+                        {c.resolvedAt
+                          ? "Fixed in " + duration
+                          : duration + " elapsed"}
                       </small>
                     </span>
                     <span className={"badge s" + statuses.indexOf(c.status)}>

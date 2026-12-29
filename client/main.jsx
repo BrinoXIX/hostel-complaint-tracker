@@ -30,7 +30,7 @@ import "@fontsource-variable/space-grotesk";
 import "@fontsource-variable/archivo";
 import "./style.css";
 import "./resolv.css";
-import "./winter.css";
+import "./workspace.css";
 import { AuthPage, Top, Footer } from "./Campus";
 import Board from "./Board";
 import { api, errorText } from "./api";

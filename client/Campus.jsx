@@ -1,4 +1,4 @@
-import { Snowflake } from "lucide-react";
+import { Building2 } from "lucide-react";
 import { Services } from "./Services";
 import React, { useRef, useEffect, useState } from "react";
 import { Link, NavLink, useLocation } from "react-router-dom";
@@ -270,15 +270,18 @@ export function Welcome({ user, children, analytics }) {
   const { role } = user;
   return (
     <section className={"welcome " + role}>
-      <Snowfall />
       <div className="intro">
         <div className="eyebrow">
-          <Snowflake size={24} />
+          <Building2 size={24} />
           <span className="dot" />
           {analytics ? "WARDEN ANALYTICS" : role + " dashboard"}
         </div>
         <h1>
-          {analytics ? "Campus stats" : <>Hey, {user.name.split(" ")[0]}!</>}
+          {analytics ? (
+            "Repair analytics"
+          ) : (
+            <>Welcome, {user.name.split(" ")[0]}!</>
+          )}
           <span className="rays" aria-hidden="true" />
         </h1>
         <p>
@@ -293,7 +296,6 @@ export function Welcome({ user, children, analytics }) {
         {children}
       </div>
       <div className="art">
-        <WinterScene />
         <Toolkit role={role} />
       </div>
     </section>
@@ -320,11 +322,11 @@ export function AuthPage({ children, register, role }) {
         </div>
       </header>
       <main className="wrap landing">
-        <section className="welcome entry">
-          <Snowfall />
+        <section className="entry access">
           <div className="pitch">
+            <div className="orbit" aria-hidden="true" />
             <div className="eyebrow">
-              <Snowflake size={24} />
+              <Building2 size={24} />
               <span className="dot" />
               Hostel maintenance
             </div>
@@ -334,11 +336,21 @@ export function AuthPage({ children, register, role }) {
               <em>Sorted.</em>
             </h1>
             <p>
-              Report a problem, track the repair and rate the fix. All in one
-              place.
+              {register
+                ? "Join your hostel’s repair desk with your room details."
+                : role === "student"
+                  ? "Report an issue, follow the repair and rate the fix."
+                  : role === "staff"
+                    ? "Find your assigned rooms and record completed repairs."
+                    : "Coordinate your team and track repairs across every block."}
             </p>
             <div className="art">
-              <WinterScene />
+              <span className="floatTag">
+                <Wrench size={16} /> Maintenance
+              </span>
+              <span className="floatTag done">
+                <Check size={16} /> Fixed
+              </span>
               <Toolkit role={role} />
             </div>
           </div>
@@ -410,115 +422,8 @@ export function Footer() {
   return (
     <footer className="wrap">
       <Brand />
-      <span>Campus maintenance</span>
+      <span>Hostel maintenance</span>
       <button onClick={() => scrollTo(0, 0)}>Back to top ↑</button>
     </footer>
-  );
-}
-
-function Snowfall() {
-  return (
-    <div className="snowfall" aria-hidden="true">
-      {Array.from({ length: 96 }, (_, i) => (
-        <i
-          key={i}
-          style={{
-            left: ((i * 37) % 97) + "%",
-            width: 2 + (i % 5),
-            animationDuration: 5 + (i % 8) + "s",
-            animationDelay: -i * 1.713 + "s",
-          }}
-        />
-      ))}
-      <img src="/sleigh.svg" alt="" />
-    </div>
-  );
-}
-
-function WinterScene() {
-  return (
-    <div aria-hidden="true" className="festive">
-      <svg viewBox="0 0 110 160" className="fir">
-        <rect x="47" y="123" width="17" height="30" fill="#ab5528" />
-        {[2, 1, 0].map((i) => (
-          <g
-            key={i}
-            transform={`translate(55 ${20 + i * 31}) scale(${0.74 + i * 0.15})`}
-          >
-            <path
-              d="M0 -4 Q-17 31 -50 57 Q-30 67 0 61 Q29 68 50 57 Q19 31 0 -4"
-              fill={["#21ac80", "#068569", "#006456"][i]}
-              stroke="#033745"
-              strokeWidth="2"
-            />
-            <path
-              d="M-47 54 Q-27 65 0 57 Q25 65 47 54"
-              stroke="white"
-              strokeWidth="6"
-              fill="none"
-              strokeLinecap="round"
-            />
-            <path
-              d="M-26 31 Q0 57 26 31"
-              fill="none"
-              stroke="#ffd467"
-              strokeWidth="2"
-            />
-            {[-24, 0, 24].map((x) => (
-              <circle
-                key={x}
-                cx={x}
-                cy={x ? 35 : 44}
-                r="5"
-                fill={x === 0 ? "#ffe378" : "#ff3750"}
-                stroke="#fff3bc"
-              />
-            ))}
-          </g>
-        ))}
-        <path
-          className="twinkle"
-          fill="#ffdb55"
-          d="M55 0l6 13 15 2-11 10 3 15-13-8-13 8 3-15-11-10 15-2Z"
-        />
-      </svg>
-      <svg viewBox="0 0 120 145" className="frosty">
-        <path
-          stroke="#a96641"
-          strokeWidth="5"
-          strokeLinecap="round"
-          d="M37 95L6 66m12 11V62m64 35 33-32m-12 11V59"
-        />
-        <g fill="white" stroke="#c8eafa" strokeWidth="4">
-          <circle cx="60" cy="102" r="39" />
-          <circle cx="60" cy="52" r="28" />
-        </g>
-        <path fill="#192743" d="M26 32h68v8H26zM39 4h42v30H39z" />
-        <path stroke="#f4324b" strokeWidth="8" d="M39 25h42" />
-        <path
-          stroke="#ed2847"
-          strokeWidth="13"
-          strokeLinecap="round"
-          fill="none"
-          d="M35 73q25 10 50 0m-11 6 10 26"
-        />
-        {[
-          [46, 50],
-          [66, 50],
-          [58, 95],
-          [58, 112],
-          [58, 129],
-        ].map(([x, y]) => (
-          <circle key={x + "-" + y} cx={x} cy={y} r="3.6" fill="#172840" />
-        ))}
-        <path fill="#ff892a" d="M56 52l-25 7 25 2Z" />
-        <path
-          d="M49 64q9 8 18-2"
-          stroke="#192743"
-          strokeWidth="2"
-          fill="none"
-        />
-      </svg>
-    </div>
   );
 }
