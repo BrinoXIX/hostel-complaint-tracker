@@ -1,3 +1,4 @@
+import {hub} from "./hub.js";
 import { createHmac, randomBytes } from "node:crypto";
 import { query } from "./db.js";
 import { fileURLToPath } from "node:url";
@@ -233,6 +234,7 @@ app.post("/api/auth/login", limiter, async (req, res) => {
   session(res, user);
 });
 app.use("/api", protect);
+app.use("/api/users/hub",hub(warden));
 app.get("/api/auth/me", (req, res) => res.json(req.user));
 app.get("/api/users/staff", warden, async (req, res) =>
   res.json(await User.staff()),

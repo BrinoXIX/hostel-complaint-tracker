@@ -1,3 +1,5 @@
+import { Counter } from "./Hub";
+import { t } from "./language";
 import { ArrowUpRight, Table2, ChartNoAxesCombined } from "lucide-react";
 import { Welcome } from "./Campus";
 import { Link } from "react-router-dom";
@@ -21,7 +23,7 @@ function Chart({ title, rows, average, donut }) {
   return (
     <section className="panel p-5 min-w-0">
       <div className="flex items-center gap-3 justify-between mb-2">
-        <h2>{title}</h2>
+        <h2>{t(title)}</h2>
         <button
           className="round shrink-0"
           title={numbers ? "Show chart" : "Show values"}
@@ -112,7 +114,7 @@ function download(data) {
     for (const item of data[key])
       rows.push([
         key,
-        item.name || item._id || "Unassigned",
+        item.name || item._id || t("Unassigned"),
         item.count ?? item.average,
         item.reviews ?? "",
       ]);
@@ -154,13 +156,13 @@ export default function Analytics({ user }) {
     <>
       <Welcome analytics user={user}>
         <Link className="primary" to="/warden">
-          View complaints <ArrowUpRight size={18} />
+          {t("View complaints")} <ArrowUpRight size={18} />
         </Link>
       </Welcome>
       <div className="reportBar">
-        <h2>All blocks · All time</h2>
+        <h2>{t("All blocks · All time")}</h2>
         <button className="primary" onClick={() => download(data)}>
-          Export CSV
+          {t("Export CSV")}
         </button>
       </div>
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-5">
@@ -172,8 +174,10 @@ export default function Analytics({ user }) {
         }).map(([label, n]) => (
           <div key={label} className="panel metric">
             <div>
-              {label}
-              <strong>{n}</strong>
+              {t(label)}
+              <strong>
+                {typeof n === "number" ? <Counter value={n} /> : n}
+              </strong>
             </div>
           </div>
         ))}
@@ -193,7 +197,7 @@ export default function Analytics({ user }) {
             {!data[k + "Ratings"].length && <p>No ratings yet.</p>}
             {data[k + "Ratings"].map((row) => (
               <div className="flex justify-between mt-4" key={row._id}>
-                {row.name || row._id || "Unassigned"}
+                {row.name || row._id || t("Unassigned")}
                 <span>
                   ★ {row.average.toFixed(1)} / 5 ({row.reviews})
                 </span>

@@ -11,3 +11,4 @@ dist/
 supabase/functions/api/app.js
 supabase/functions/api/models.js
 supabase/functions/api/analytics.js
+supabase/functions/api/hub.js

@@ -1,3 +1,5 @@
+import { t } from "./language";
+import { Workspace } from "./Hub";
 import React, {
   createContext,
   useState,
@@ -107,7 +109,7 @@ function Auth({ register = false }) {
     return (
       <AuthPage register role="student">
         <section className="panel auth" id="account">
-          <h1>Check your email</h1>
+          <h1>{t("Check your email")}</h1>
           <p className="portalIntro break-words" role="status">
             We sent a six-digit code to <strong>{pending.email}</strong>. It
             expires in 10 minutes. Requesting another code cancels the previous
@@ -127,7 +129,7 @@ function Auth({ register = false }) {
           </div>
           <form className="grid gap-4" onSubmit={submit}>
             <label>
-              Verification code
+              {t("Verification code")}
               <input
                 autoFocus
                 autoComplete="one-time-code"
@@ -143,14 +145,14 @@ function Auth({ register = false }) {
             </label>
             {error && <p role="alert">{error}</p>}
             <button className="primary" disabled={busy || code.length !== 6}>
-              {busy ? "Please wait…" : "Verify and continue"}
+              {busy ? "Please wait…" : t("Verify and continue")}
             </button>
             <button
               type="button"
               disabled={busy || wait > 0}
               onClick={(e) => submit(e, true)}
             >
-              {wait ? "Resend in " + wait + "s" : "Resend code"}
+              {wait ? "Resend in " + wait + "s" : t("Resend code")}
             </button>
             <button
               type="button"
@@ -161,7 +163,7 @@ function Auth({ register = false }) {
                 setCode("");
               }}
             >
-              Edit registration
+              {t("Edit registration")}
             </button>
           </form>
         </section>
@@ -170,7 +172,7 @@ function Auth({ register = false }) {
   return (
     <AuthPage register={register} role={role}>
       <section className="panel auth" id="account">
-        <h1>{register ? "Student registration" : "Welcome back"}</h1>
+        <h1>{t(register ? "Student registration" : "Welcome back")}</h1>
         {!register && (
           <div className="portals" role="group" aria-label="Account type">
             {[
@@ -186,42 +188,45 @@ function Auth({ register = false }) {
                 onClick={() => choose(value)}
               >
                 <Icon size={19} />
-                {value}
+                {t(value)}
               </button>
             ))}
           </div>
         )}
         <p className="portalIntro">
           {register
-            ? "Only students can register. Staff and wardens receive accounts from the hostel office."
+            ? t(
+                "Only students can register. Staff and wardens receive accounts from the hostel office.",
+              )
             : {
-                student: "Sign in to report and track hostel issues.",
-                staff: "Use your staff account to manage assigned repairs.",
-                warden:
+                student: t("Sign in to report and track hostel issues."),
+                staff: t("Use your staff account to manage assigned repairs."),
+                warden: t(
                   "Use your warden account to oversee campus maintenance.",
+                ),
               }[role]}
         </p>
         <form onSubmit={submit} className="grid gap-4">
           {register && (
             <>
               <label>
-                Full name
+                {t("Full name")}
                 <input name="name" required maxLength={80} />
               </label>
               <div className="grid grid-cols-2 gap-3">
                 <label>
-                  Hostel block
+                  {t("Hostel block")}
                   <input name="hostelBlock" required maxLength={30} />
                 </label>
                 <label>
-                  Room number
+                  {t("Room number")}
                   <input name="roomNumber" required maxLength={20} />
                 </label>
               </div>
             </>
           )}
           <label>
-            Email address
+            {t("Email address")}
             <div className="field">
               <Mail />
               <input
@@ -236,7 +241,7 @@ function Auth({ register = false }) {
             </div>
           </label>
           <label>
-            Password
+            {t("Password")}
             <div className="field">
               <LockKeyhole />
               <input
@@ -246,7 +251,9 @@ function Auth({ register = false }) {
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder={
-                  register ? "At least 8 characters" : "Enter your password"
+                  register
+                    ? t("At least 8 characters")
+                    : t("Enter your password")
                 }
                 required
                 minLength={8}
@@ -265,8 +272,8 @@ function Auth({ register = false }) {
             {busy
               ? "Please wait…"
               : register
-                ? "Send verification code"
-                : "Sign in"}{" "}
+                ? t("Send verification code")
+                : t("Sign in")}{" "}
             <ArrowRight size={18} />
           </button>
         </form>
@@ -275,11 +282,12 @@ function Auth({ register = false }) {
             "Contact the hostel office for account access."
           ) : register ? (
             <>
-              Already registered? <Link to="/login">Sign in</Link>
+              {t("Already registered?")} <Link to="/login">{t("Sign in")}</Link>
             </>
           ) : (
             <>
-              New student? <Link to="/register">Create an account</Link>
+              {t("New student?")}{" "}
+              <Link to="/register">{t("Create an account")}</Link>
             </>
           )}
         </p>
@@ -312,7 +320,7 @@ function ProtectedRoute({ role, analytics }) {
   if (!user) return <Navigate to="/login" replace />;
   if (role !== user.role) return <Navigate to={"/" + user.role} replace />;
   return (
-    <>
+    <Workspace user={user} key={user.id}>
       <Top
         user={user}
         logout={() => {
@@ -330,7 +338,7 @@ function ProtectedRoute({ role, analytics }) {
         </Suspense>
       </main>
       <Footer />
-    </>
+    </Workspace>
   );
 }
 function App() {

@@ -1,3 +1,4 @@
+import { t } from "./language";
 import React, { useState } from "react";
 import {
   Router,
@@ -95,7 +96,7 @@ export function Services({ student, select, selected }) {
   return (
     <section className={select ? "panel serviceBox" : "services"}>
       <h2>
-        {title}{" "}
+        {t(title)}{" "}
         {select ? (
           <ArrowDownRight size={22} />
         ) : (
@@ -118,7 +119,7 @@ export function Services({ student, select, selected }) {
             <span className={"type" + i}>
               <Icon size={select ? 22 : 28} strokeWidth={2.1} />
             </span>
-            {name}
+            {t(name)}
           </button>
         ))}
       </div>

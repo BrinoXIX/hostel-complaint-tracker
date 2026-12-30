@@ -1,3 +1,5 @@
+import { t } from "./language";
+import { useHub, Launcher, TicketActions, Counter } from "./Hub";
 import { services, Services } from "./Services";
 import { Guide, Popup, Welcome } from "./Campus";
 import { useLocation, useNavigate } from "react-router-dom";
@@ -35,7 +37,12 @@ import {
 import { api, errorText, statuses } from "./api";
 const categories = services.map((s) => s.name),
   priorities = ["Low", "Medium", "High"];
-const options = (values) => values.map((v) => <option key={v}>{v}</option>);
+const options = (values) =>
+  values.map((v) => (
+    <option key={v} value={v}>
+      {t(v)}
+    </option>
+  ));
 function PhotoInput({ onChange }) {
   const [url, setUrl] = useState(""),
     [error, setError] = useState("");
@@ -96,10 +103,25 @@ function Modal({ mode, category, c, close, save, busy, user, error }) {
   useEffect(() => {
     ref.current.showModal();
   }, []);
+  const hub = useHub();
+  const [duplicate, flag] = useState(null);
   function submit(e) {
     e.preventDefault();
     const form = new FormData(e.currentTarget);
     if (mode === "New complaint") {
+      const same = (key, v) =>
+        form.get(key).trim().toLowerCase() === v.trim().toLowerCase();
+      const match = hub.tickets.find(
+        (x) =>
+          x.status !== "Fixed" &&
+          same("roomNumber", x.roomNumber) &&
+          same("hostelBlock", x.hostelBlock) &&
+          same("category", x.category),
+      );
+      if (match && !duplicate) {
+        flag(match);
+        return;
+      }
       if (file) form.set("photo", file);
       return save(api.post("/complaints", form));
     }
@@ -123,7 +145,7 @@ function Modal({ mode, category, c, close, save, busy, user, error }) {
       }}
     >
       <div className="flex items-center justify-between mb-5">
-        <h2>{mode}</h2>
+        <h2>{t(mode)}</h2>
         <button disabled={busy} onClick={close} aria-label="Close">
           <X />
         </button>
@@ -131,34 +153,38 @@ function Modal({ mode, category, c, close, save, busy, user, error }) {
       {mode === "Photo" ? (
         <img className="max-h-[70vh] mx-auto" src={c.imageUrl} alt={c.title} />
       ) : (
-        <form onSubmit={submit} className="grid gap-4">
+        <form
+          onChange={() => flag(null)}
+          onSubmit={submit}
+          className="grid gap-4"
+        >
           {c && <b>{c.title}</b>}
           {mode === "New complaint" ? (
             <>
               <label>
-                Title
+                {t("Title")}
                 <input
                   required
                   maxLength={100}
                   name="title"
-                  placeholder="What needs fixing?"
+                  placeholder={t("What needs fixing?")}
                 />
               </label>
               <div className="grid grid-cols-2 gap-3">
                 <label>
-                  Category
+                  {t("Category")}
                   <select name="category" defaultValue={category}>
                     {options(categories)}
                   </select>
                 </label>
                 <label>
-                  Priority
+                  {t("Priority")}
                   <select name="priority" defaultValue="Medium">
                     {options(priorities)}
                   </select>
                 </label>
                 <label>
-                  Hostel block
+                  {t("Hostel block")}
                   <input
                     required
                     name="hostelBlock"
@@ -167,7 +193,7 @@ function Modal({ mode, category, c, close, save, busy, user, error }) {
                   />
                 </label>
                 <label>
-                  Room number
+                  {t("Room number")}
                   <input
                     required
                     name="roomNumber"
@@ -177,7 +203,7 @@ function Modal({ mode, category, c, close, save, busy, user, error }) {
                 </label>
               </div>
               <label>
-                Description
+                {t("Description")}
                 <textarea
                   required
                   name="description"
@@ -213,7 +239,7 @@ function Modal({ mode, category, c, close, save, busy, user, error }) {
             <p>Move this complaint to In Progress?</p>
           ) : (
             <label>
-              Resolution note
+              {t("Resolution note")}
               <textarea
                 name="resolutionNote"
                 rows={4}
@@ -222,6 +248,19 @@ function Modal({ mode, category, c, close, save, busy, user, error }) {
                 placeholder="Describe the completed work"
               />
             </label>
+          )}
+          {duplicate && (
+            <div className="record unseen" role="alert">
+              <b>{t("Possible duplicate")}</b>
+              <p>
+                {duplicate.title} · {t(duplicate.status)}
+              </p>
+              <small>
+                {t(
+                  "Same room and category. Submit only if this is a different issue.",
+                )}
+              </small>
+            </div>
           )}
           {error && <p role="alert">{error}</p>}
           <button
@@ -233,8 +272,10 @@ function Modal({ mode, category, c, close, save, busy, user, error }) {
             {busy
               ? "Saving…"
               : mode === "New complaint"
-                ? "Submit complaint"
-                : mode}
+                ? duplicate
+                  ? t("Submit anyway")
+                  : t("Submit complaint")
+                : t(mode)}
           </button>
         </form>
       )}
@@ -242,6 +283,13 @@ function Modal({ mode, category, c, close, save, busy, user, error }) {
   );
 }
 export default function Board({ user }) {
+  const hub = useHub();
+  const [success, celebrate] = useState(null);
+  useEffect(() => {
+    if (!success) return;
+    const timer = setTimeout(() => celebrate(null), 6000);
+    return () => clearTimeout(timer);
+  }, [success]);
   const admin = user.role === "warden",
     student = user.role === "student";
   const [params, setParams] = useState({ page: 1 }),
@@ -287,6 +335,7 @@ export default function Board({ user }) {
     };
   }, [params, version]);
   function open(mode, c, category) {
+    if (mode === "New complaint") hub.sync();
     setError("");
     setNotice("");
     setModal({ mode, c, category });
@@ -298,7 +347,11 @@ export default function Board({ user }) {
     try {
       const result = await request;
       setNotice(result.data?.warning || "Changes saved.");
-      if (modal?.mode === "New complaint") setParams({ page: 1 });
+      hub.sync();
+      if (modal?.mode === "New complaint") {
+        setParams({ page: 1 });
+        celebrate(result.data.complaint);
+      }
       setModal(null);
       refresh((v) => v + 1);
     } catch (err) {
@@ -327,7 +380,7 @@ export default function Board({ user }) {
         }
       >
         <option disabled value="">
-          Assign staff
+          {t("Assign staff")}
         </option>
         {staff.map((s) => (
           <option key={s._id} value={s._id}>
@@ -409,21 +462,31 @@ export default function Board({ user }) {
         {student ? (
           <button className="primary" onClick={() => open("New complaint")}>
             <Plus size={20} strokeWidth={2.7} />
-            New complaint
+            {t("New complaint")}
           </button>
         ) : admin ? (
           <button className="primary" onClick={() => focus({ status: "Open" })}>
-            View open complaints <ArrowUpRight size={20} />
+            {t("View open complaints")} <ArrowUpRight size={20} />
           </button>
         ) : (
           <button
             className="primary"
             onClick={() => focus({ status: "In Progress" })}
           >
-            View active jobs <ArrowUpRight size={20} />
+            {t("View active jobs")} <ArrowUpRight size={20} />
           </button>
         )}
       </Welcome>
+      <Launcher />
+      {success && (
+        <div className="celebrate" role="status">
+          <CircleCheck />
+          {t("Complaint submitted")}
+          <button aria-label="Close" onClick={() => celebrate(null)}>
+            <X />
+          </button>
+        </div>
+      )}
       <div className="stats">
         {statuses.map((s, i) => {
           const Icon = [Clock3, Wrench, CircleCheck][i];
@@ -440,8 +503,10 @@ export default function Board({ user }) {
                 <Icon size={26} strokeWidth={2.4} />
               </span>
               <span className="statLabel">
-                {s}
-                <strong>{data?.counts[i] ?? "–"}</strong>
+                {t(s)}
+                <strong>
+                  <Counter value={data?.counts[i]} />
+                </strong>
               </span>
               <ArrowUpRight className="statArrow" size={22} />
             </button>
@@ -452,7 +517,7 @@ export default function Board({ user }) {
         <section className="panel inbox">
           <div className="inboxHead">
             <h2>
-              {label} <span>{data?.total ?? "–"}</span>
+              {t(label)} <span>{data?.total ?? "–"}</span>
             </h2>
             <div className="searchBox">
               <div className="field">
@@ -460,7 +525,7 @@ export default function Board({ user }) {
                 <input
                   type="search"
                   aria-label="Search"
-                  placeholder="Search…"
+                  placeholder={t("Search…")}
                   maxLength={100}
                   value={params.search || ""}
                   onChange={(e) => filter("search", e.target.value)}
@@ -472,7 +537,7 @@ export default function Board({ user }) {
                 onClick={() => toggle(!filters)}
               >
                 <SlidersHorizontal size={16} />
-                Filters {selected.length || ""}
+                {t("Filters")} {selected.length || ""}
               </button>
             </div>
           </div>
@@ -485,7 +550,7 @@ export default function Board({ user }) {
               }}
             >
               <RefreshCw size={15} />
-              {loading ? "Updating…" : "Refresh"}
+              {loading ? "Updating…" : t("Refresh")}
             </button>
             {saved && (
               <>
@@ -494,7 +559,7 @@ export default function Board({ user }) {
                   onClick={() => focus(saved)}
                 >
                   <Bookmark size={15} fill="currentColor" />
-                  My filter
+                  {t("My filter")}
                 </button>
                 <button
                   aria-label="Remove saved filter"
@@ -508,7 +573,7 @@ export default function Board({ user }) {
             {selected.length > 0 && (
               <button onClick={() => saveView(Object.fromEntries(selected))}>
                 <Bookmark size={15} />
-                {saved ? "Replace filter" : "Save filter"}
+                {saved ? t("Replace filter") : t("Save filter")}
               </button>
             )}
           </div>
@@ -548,7 +613,7 @@ export default function Board({ user }) {
                   setNotice("");
                 }}
               >
-                Reset
+                {t("Reset")}
               </button>
             </div>
           )}
@@ -619,7 +684,7 @@ export default function Board({ user }) {
                     <span className="titleText">
                       <b>{c.title}</b>
                       <small>
-                        {c.category} <i />{" "}
+                        {t(c.category)} <i />{" "}
                         {admin || !student
                           ? "Block " +
                             c.hostelBlock +
@@ -634,24 +699,24 @@ export default function Board({ user }) {
                         })}{" "}
                         ·{" "}
                         {c.resolvedAt
-                          ? "Fixed in " + duration
-                          : duration + " elapsed"}
+                          ? t("Fixed in") + " " + duration
+                          : duration + " " + t("elapsed")}
                       </small>
                     </span>
                     <span className={"badge s" + statuses.indexOf(c.status)}>
-                      {c.status}
+                      {t(c.status)}
                     </span>
                     <ChevronDown className="chev" size={18} />
                   </button>
                   {!student && !show && (
                     <div className="rowFoot">
                       <span className={"priority " + c.priority}>
-                        {c.priority} priority
+                        {t(c.priority)} · {t("Priority")}
                       </span>
                       {admin && c.status !== "Fixed" ? (
                         assignSelect(c)
                       ) : (
-                        <b>{c.assignedTo?.name || "Unassigned"}</b>
+                        <b>{c.assignedTo?.name || t("Unassigned")}</b>
                       )}
                     </div>
                   )}
@@ -664,7 +729,7 @@ export default function Board({ user }) {
                         </span>
                         <span className={"priority " + c.priority}>
                           <Flag />
-                          {c.priority} priority
+                          {t(c.priority)} · {t("Priority")}
                         </span>
                         {!student && (
                           <span>
@@ -673,7 +738,11 @@ export default function Board({ user }) {
                           </span>
                         )}
                       </div>
-                      <div className="timeline">
+                      <button
+                        className="timeline"
+                        style={{ width: "100%" }}
+                        onClick={() => hub.open("Timeline", c)}
+                      >
                         {statuses.map((s, i) => (
                           <span
                             key={s}
@@ -681,17 +750,20 @@ export default function Board({ user }) {
                               statuses.indexOf(c.status) >= i ? "done" : ""
                             }
                           >
-                            {s}
+                            {t(s)}
                           </span>
                         ))}
-                      </div>
+                      </button>
+                      <TicketActions c={c} />
                       <div className="assigned">
                         <Wrench size={16} />
-                        Assigned to{" "}
+                        {t("Assigned to")}{" "}
                         {admin && c.status !== "Fixed" ? (
                           assignSelect(c)
                         ) : (
-                          <strong>{c.assignedTo?.name || "Unassigned"}</strong>
+                          <strong>
+                            {c.assignedTo?.name || t("Unassigned")}
+                          </strong>
                         )}
                       </div>
                       {c.resolutionNote && (
@@ -706,16 +778,16 @@ export default function Board({ user }) {
                       )}
                       <div className="actionBar">
                         {c.imageUrl && (
-                          <button onClick={() => open("Photo", c)}>
+                          <button onClick={() => hub.open("Gallery", c)}>
                             <Image size={16} />
-                            View photo
+                            {t("View photo")}
                           </button>
                         )}
                         {c.rating ? (
                           <span className="text-amber-700">★ {c.rating}/5</span>
                         ) : student && c.status === "Fixed" ? (
                           <button onClick={() => open("Confirm repair", c)}>
-                            Rate &amp; confirm
+                            {t("Rate & confirm")}
                           </button>
                         ) : !student && c.status !== "Fixed" ? (
                           <button
@@ -728,7 +800,9 @@ export default function Board({ user }) {
                               )
                             }
                           >
-                            {c.status === "Open" ? "Start work" : "Mark fixed"}
+                            {c.status === "Open"
+                              ? t("Start work")
+                              : t("Mark fixed")}
                           </button>
                         ) : null}
                         {(admin || (student && c.status === "Open")) && (
@@ -798,14 +872,14 @@ export default function Board({ user }) {
           />
           <section className="panel shortcuts">
             <h2>
-              Quick links <Zap size={22} fill="#ffdf44" />
+              {t("Quick links")} <Zap size={22} fill="#ffdf44" />
             </h2>
             {shortcuts.map(([Icon, title, run]) => (
               <button key={title} onClick={run}>
                 <span>
                   <Icon size={19} />
                 </span>
-                {title}
+                {t(title)}
                 <ArrowUpRight size={18} />
               </button>
             ))}
@@ -852,7 +926,7 @@ export default function Board({ user }) {
                 }}
               >
                 <Plus />
-                New complaint
+                {t("New complaint")}
               </button>
             </div>
           ) : (

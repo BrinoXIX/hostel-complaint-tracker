@@ -40,6 +40,12 @@ async function setup(t) {
       "utf8",
     ),
   );
+  await db.exec(
+    readFileSync(
+      new URL("../supabase/migrations/202612310001_hub.sql", import.meta.url),
+      "utf8",
+    ),
+  );
 }
 
 import sharp from "sharp";
@@ -193,6 +199,40 @@ test("hostel integration", async (t) => {
         (await patch(admin, id + "/assign", assign).expect(200)).body.status,
         "In Progress",
       );
+      const h = (token, path = "", method = "get") =>
+        call(token, "users/hub" + path, method);
+      const chat = "/" + id + "/chat";
+      await h(peer, chat).expect(403);
+      await h(other, chat, "post").send({ body: "x" }).expect(403);
+      await h(admin, chat).expect(403);
+      await h(owner, chat, "post").send({ body: "Hello" }).expect(201);
+      assert.equal((await h(tech, chat).expect(200)).body[0].body, "Hello");
+      await h(owner, "/expenses").expect(403);
+      await h(tech, "/notices", "post").send({ body: "x" }).expect(403);
+      await h(admin, "/notices", "post")
+        .send({ body: "Maintenance" })
+        .expect(201);
+      await h(admin, "/expenses", "post")
+        .send({ item: "Cable", paise: 12500, ticket: id })
+        .expect(201);
+      assert.equal((await h(admin, "/expenses")).body[0].paise, 12500);
+      await h(owner, "/preferences", "patch")
+        .send({ avatar: 3, seen: 1 })
+        .expect(204);
+      const hub = (await h(owner).expect(200)).body;
+      assert.equal(hub.avatar, 3);
+      assert.equal(hub.notices[0].body, "Maintenance");
+      assert.equal(
+        (await h(peer)).body.tickets.some((t) => t._id === id),
+        false,
+      );
+      assert.equal(
+        (await h(admin, "/" + id + "/history")).body.at(-1).kind,
+        "In Progress",
+      );
+      await h(admin).expect(200);
+      await h(tech).expect(200);
+      await h(owner, "/photos").expect(200);
       await del(owner, id).expect(403);
       await patch(owner, id + "/rate", { rating: 4 }).expect(409);
       await patch(other, id + "/status", fixed).expect(403);

@@ -1,3 +1,5 @@
+import { t, Language } from "./language";
+import { Face, HubButtons, useHub } from "./Hub";
 import { Building2 } from "lucide-react";
 import { Services } from "./Services";
 import React, { useRef, useEffect, useState } from "react";
@@ -180,6 +182,7 @@ export function Guide({ role = "student" }) {
   );
 }
 export function Top({ user, logout }) {
+  const hub = useHub();
   const [panel, set] = useState("");
   const path = useLocation();
   const home = "/" + user.role;
@@ -201,40 +204,43 @@ export function Top({ user, logout }) {
             onClick={() => scrollTo(0, 0)}
           >
             <LayoutGrid />
-            Overview
+            {t("Overview")}
           </Link>
           <Link className={path.hash ? "active" : ""} to={home + "#tickets"}>
             <Ticket />
-            {admin
-              ? "Complaints"
-              : user.role === "staff"
-                ? "My tasks"
-                : "My complaints"}
+            {t(
+              admin
+                ? "Complaints"
+                : user.role === "staff"
+                  ? "My tasks"
+                  : "My complaints",
+            )}
           </Link>
           {admin && (
             <NavLink to="/warden/analytics">
               <ChartColumn />
-              Analytics
+              {t("Analytics")}
             </NavLink>
           )}
           <button onClick={() => set("Help desk")}>
             <CircleHelp />
-            Help
+            {t("Help")}
           </button>
         </nav>
         <div className="profile">
+          <HubButtons />
           <ThemeSwitch />
           <button onClick={() => set("My profile")}>
-            <span className="avatar">{initials}</span>
+            <Face initials={initials} />
             <span>
               {user.name}
-              <small>{user.role}</small>
+              <small>{t(user.role)}</small>
             </span>
             <ChevronDown size={16} />
           </button>
           <button
             title="Sign out"
-            aria-label="Sign out"
+            aria-label={t("Sign out")}
             className="exit"
             onClick={logout}
           >
@@ -245,13 +251,22 @@ export function Top({ user, logout }) {
       {panel && (
         <Popup title={panel} close={() => set("")}>
           {panel === "Help desk" ? (
-            <Guide role={user.role} />
+            <Guide role={t(user.role)} />
           ) : (
             <div className="grid gap-4">
               <h3>{user.name}</h3>
+              <button
+                className="primary"
+                onClick={() => {
+                  set("");
+                  hub.open("Avatar");
+                }}
+              >
+                {t("Avatar")}
+              </button>
               <p>{user.email}</p>
               <p className="capitalize">
-                {user.role} ·{" "}
+                {t(user.role)} ·{" "}
                 {user.specialization || "Block " + user.hostelBlock}{" "}
                 {user.roomNumber && " / Room " + user.roomNumber}
               </p>
@@ -274,24 +289,26 @@ export function Welcome({ user, children, analytics }) {
         <div className="eyebrow">
           <Building2 size={24} />
           <span className="dot" />
-          {analytics ? "WARDEN ANALYTICS" : role + " dashboard"}
+          {analytics ? t("Analytics") : t(role) + " " + t("Dashboard")}
         </div>
         <h1>
           {analytics ? (
-            "Repair analytics"
+            t("Repair analytics")
           ) : (
-            <>Welcome, {user.name.split(" ")[0]}!</>
+            <>
+              {t("Welcome")}, {user.name.split(" ")[0]}!
+            </>
           )}
           <span className="rays" aria-hidden="true" />
         </h1>
         <p>
           {analytics
-            ? "Repair times, ratings and trends across all hostel blocks."
+            ? t("Repair times, ratings and trends across all hostel blocks.")
             : role === "student"
-              ? "Got a hostel issue? Let’s get it sorted."
+              ? t("Got a hostel issue? Let’s get it sorted.")
               : role === "warden"
-                ? "Assign repairs and keep every block running."
-                : "Your assigned repairs, ready for action."}
+                ? t("Assign repairs and keep every block running.")
+                : t("Your assigned repairs, ready for action.")}
         </p>
         {children}
       </div>
@@ -309,13 +326,14 @@ export function AuthPage({ children, register, role }) {
         <div className="wrap top public">
           <Brand />
           <nav>
-            <a href="#how">How it works</a>
-            <a href="#faq">FAQs</a>
+            <a href="#how">{t("How it works")}</a>
+            <a href="#faq">{t("FAQs")}</a>
           </nav>
+          <Language />
           <ThemeSwitch />
           {(register || role === "student") && (
             <Link className="headerCta" to={register ? "/login" : "/register"}>
-              {register ? "Sign in" : "Student signup"}
+              {t(register ? "Sign in" : "Student signup")}
               <ArrowUpRight size={17} />
             </Link>
           )}
@@ -328,7 +346,7 @@ export function AuthPage({ children, register, role }) {
             <div className="eyebrow">
               <Building2 size={24} />
               <span className="dot" />
-              Hostel maintenance
+              {t("Hostel maintenance")}
             </div>
             <h1>
               Hostel fixes.
@@ -337,12 +355,16 @@ export function AuthPage({ children, register, role }) {
             </h1>
             <p>
               {register
-                ? "Join your hostel’s repair desk with your room details."
+                ? t("Join your hostel’s repair desk with your room details.")
                 : role === "student"
-                  ? "Report an issue, follow the repair and rate the fix."
+                  ? t("Report an issue, follow the repair and rate the fix.")
                   : role === "staff"
-                    ? "Find your assigned rooms and record completed repairs."
-                    : "Coordinate your team and track repairs across every block."}
+                    ? t(
+                        "Find your assigned rooms and record completed repairs.",
+                      )
+                    : t(
+                        "Coordinate your team and track repairs across every block.",
+                      )}
             </p>
             <div className="art">
               <span className="floatTag">
@@ -358,7 +380,7 @@ export function AuthPage({ children, register, role }) {
         </section>
         <section id="how" className="how">
           <h2>
-            How it works <Sparkles size={26} />
+            {t("How it works")} <Sparkles size={26} />
           </h2>
           <div className="roleCards">
             {[
@@ -422,7 +444,7 @@ export function Footer() {
   return (
     <footer className="wrap">
       <Brand />
-      <span>Hostel maintenance</span>
+      <span>{t("Hostel maintenance")}</span>
       <button onClick={() => scrollTo(0, 0)}>Back to top ↑</button>
     </footer>
   );

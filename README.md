@@ -22,6 +22,8 @@ node --input-type=module -e "import fs from 'node:fs'; import crypto from 'node:
 # Set DATABASE_URL in .env to your local database before starting.
 # Apply the base schema using the same connection, for example
 psql postgres://localhost/hostel -v ON_ERROR_STOP=1 -f ../supabase/migrations/202612220001_hostel.sql
+psql postgres://localhost/hostel -v ON_ERROR_STOP=1 -f ../supabase/migrations/202612300001_verification.sql
+psql postgres://localhost/hostel -v ON_ERROR_STOP=1 -f ../supabase/migrations/202612310001_hub.sql
 npm run seed
 npm run dev
 ```
@@ -53,7 +55,7 @@ Hosted credentials are issued separately. All nine local demo accounts use **Cam
 | Wi-Fi staff | staff3@campus.edu | Assigned tasks |
 | Students | student1@campus.edu through student5@campus.edu | Own complaints |
 
-The seed generates 15 dated complaints with five in each state. The initial mean resolution time is 15 hours. For a demonstration, submit an electrical fault as student1, assign it to Raj Kumar as the warden, finish it as staff1 with a note, then confirm it as student1. Check the updated metrics at /warden/analytics. Use separate browser profiles for concurrent sessions because tabs share local storage.
+The seed generates 15 dated complaints with five in each state. The initial mean resolution time is 15 hours. For a demonstration, submit an electrical fault as student1, assign it to Raj Kumar as the warden, finish it as staff1 with a note, then confirm it as student1. Check the updated metrics at /warden/analytics. Open separate tabs for concurrent role sessions.
 
 ## Configuration
 
@@ -141,3 +143,23 @@ New students submit the same registration form twice. The first POST to `/api/au
 Apply the verification migration after the existing migrations. Install root dependencies with `npm ci`. Set GMAIL_USER and GMAIL_APP_PASSWORD in Vercel Production, mark the password Sensitive and redeploy. Never use a VITE_ prefix for secrets. The Vercel function uses Gmail SMTP over TLS on port 465. The Edge Function sends a random delivery ticket to the fixed production mail URL. The mailer redeems it once at POST /api/auth/mail-claim and receives a destination and code only from that private exchange. If hosting elsewhere, change both deployment URLs. For local testing use a local MAIL_URL handler that redeems tickets against your local API. The integration tests simulate delivery without sending mail.
 
 Codes expire after 10 minutes or five attempts. A new code replaces the previous one after a 60-second cooldown. Expired rows are pruned on the next request. An unavailable sender prevents new registration. Deploy the frontend and sender before updating the Supabase API using supabase/prepare.js and the existing function deployment process.
+
+## Dashboard tools
+
+Apply the hub migration before deploying the new API. The migration adds private activity, expense and preference tables and records future complaint changes automatically. Earlier complaints use known creation and resolution dates. Unrecorded transitions have no invented timestamps.
+
+Open the side menu beside the bell for tools, avatar and language selection. English, Hindi, Kannada and Malayalam are available for core controls. Some help, error and secondary text remains English. User content stays in its original language. The avatar picker supports icons and crops uploaded pictures to a small JPEG. A student can download a PDF from the expanded complaint. A possible duplicate warning compares active complaints from that student's own room and service category and allows distinct issues to proceed.
+
+All paths below start with `/api/users/hub` and require a bearer token.
+
+| Method and path | Access and purpose |
+|---|---|
+| GET / | Role-scoped tickets, announcements, settings and latest 100 activity items. Visible tabs refresh activity every 25 seconds |
+| PATCH /preferences | Save the current account's avatar or read position |
+| POST /notices and DELETE /notices/:id | Warden publishes or removes a hostel-wide announcement |
+| GET /expenses, POST /expenses and DELETE /expenses/:id | Warden records costs in paise. The ledger retains the complaint title if the complaint is removed |
+| GET /photos | Signed photos for visible complaints |
+| GET /:ticket/history | Visible complaint's progress events |
+| GET and POST /:ticket/chat | Reporting student and current technician only. Reassignment starts a separate conversation. Shows the last 100 messages and polls every four seconds while open |
+
+The calendar marks submission and repair dates in local time. The schematic block map groups visible records by block and room. It does not contain building coordinates or a full campus directory.
