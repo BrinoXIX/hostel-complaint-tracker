@@ -1,3 +1,4 @@
+import StaffDirectory from "./StaffDirectory";
 import { t } from "./language";
 import { useHub, Launcher, TicketActions, Counter } from "./Hub";
 import { services, Services } from "./Services";
@@ -435,6 +436,7 @@ export default function Board({ user }) {
       ]
     : admin
       ? [
+          [Plus, "Add staff", () => setBox("Add staff")],
           [Users, "Staff directory", () => setBox("Staff directory")],
           [Siren, "High priority", () => focus({ priority: "High" })],
           [ChartColumn, "Analytics", () => navigate("/warden/analytics")],
@@ -899,17 +901,19 @@ export default function Board({ user }) {
         </aside>
       </div>
       {box && (
-        <Popup title={box} close={() => setBox("")}>
-          {box === "Staff directory" ? (
-            <div className="directory">
-              {staff.map((s) => (
-                <div key={s._id}>
-                  <span className="avatar">{s.name[0]}</span>
-                  <b>{s.name}</b>
-                  <p>{s.specialization}</p>
-                </div>
-              ))}
-            </div>
+        <Popup title={t(box)} close={() => setBox("")}>
+          {admin && ["Staff directory", "Add staff"].includes(box) ? (
+            <StaffDirectory
+              staff={staff}
+              start={box === "Add staff"}
+              created={(member) => {
+                setStaff((old) => [
+                  member,
+                  ...old.filter((x) => x._id !== member._id),
+                ]);
+                refresh((v) => v + 1);
+              }}
+            />
           ) : box === "Room details" ? (
             <div className="room">
               <MapPin size={30} />

@@ -97,7 +97,7 @@ export const User = {
   },
   staff() {
     return query(
-      'select _id,name,specialization,"hostelBlock" from hostel.users where role=$1 order by name',
+      'select _id,name,email,specialization,"hostelBlock" from hostel.users where role=$1 order by name',
       ["staff"],
     );
   },

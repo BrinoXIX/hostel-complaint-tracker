@@ -6,7 +6,15 @@ export const locale = Object.hasOwn(languages, localStorage.resolvLanguage)
 document.documentElement.lang = locale;
 const column = Object.keys(languages).indexOf(locale);
 const terms = new Map(
-  `Welcome|स्वागत है|സ്വാഗതം|ಸ್ವಾಗತ
+  `Add staff|कर्मचारी जोड़ें|ജീവനക്കാരെ ചേർക്കുക|ಸಿಬ್ಬಂದಿ ಸೇರಿಸಿ
+Create staff account|कर्मचारी खाता बनाएँ|ജീവനക്കാരുടെ അക്കൗണ്ട് സൃഷ്ടിക്കുക|ಸಿಬ್ಬಂದಿ ಖಾತೆ ತೆರೆಯಿರಿ
+Specialization|विशेषज्ञता|വിദഗ്ധ മേഖല|ವಿಶೇಷತೆ
+Generate password|पासवर्ड बनाएँ|പാസ്‌വേഡ് സൃഷ്ടിക്കുക|ಪಾಸ್‌ವರ್ಡ್ ರಚಿಸಿ
+Staff account created|कर्मचारी खाता बनाया गया|അക്കൗണ്ട് സൃഷ്ടിച്ചു|ಸಿಬ್ಬಂದಿ ಖಾತೆ ರಚಿಸಲಾಗಿದೆ
+Done|हो गया|കഴിഞ്ഞു|ಮುಗಿದಿದೆ
+Use the generated password or enter at least 8 characters.|दिया गया पासवर्ड रखें या कम से कम 8 अक्षर दर्ज करें।|നൽകിയ പാസ്‌വേഡ് ഉപയോഗിക്കുക അല്ലെങ്കിൽ കുറഞ്ഞത് 8 അക്ഷരങ്ങൾ നൽകുക.|ರಚಿಸಿದ ಪಾಸ್‌ವರ್ಡ್ ಬಳಸಿ ಅಥವಾ ಕನಿಷ್ಠ 8 ಅಕ್ಷರಗಳನ್ನು ನಮೂದಿಸಿ.
+Share these details privately. The password cannot be viewed again after closing.|विवरण निजी तौर पर साझा करें। बंद करने पर पासवर्ड फिर नहीं दिखेगा।|വിവരങ്ങൾ സ്വകാര്യമായി പങ്കിടുക. അടച്ചാൽ പാസ്‌വേഡ് വീണ്ടും കാണാനാകില്ല.|ವಿವರಗಳನ್ನು ಖಾಸಗಿಯಾಗಿ ಹಂಚಿಕೊಳ್ಳಿ. ಮುಚ್ಚಿದ ನಂತರ ಪಾಸ್‌ವರ್ಡ್ ಮತ್ತೆ ಕಾಣುವುದಿಲ್ಲ.
+Welcome|स्वागत है|സ്വാഗതം|ಸ್ವಾಗತ
 Dashboard|डैशबोर्ड|ഡാഷ്ബോർഡ്|ಡ್ಯಾಶ್‌ಬೋರ್ಡ್
 Got a hostel issue? Let’s get it sorted.|छात्रावास में कोई समस्या है? यहाँ दर्ज करें।|ഹോസ്റ്റലിൽ പ്രശ്നമുണ്ടോ? ഇവിടെ അറിയിക്കൂ.|ಹಾಸ್ಟೆಲ್‌ನಲ್ಲಿ ಸಮಸ್ಯೆ ಇದೆಯೇ? ಇಲ್ಲಿ ತಿಳಿಸಿ.
 Assign repairs and keep every block running.|हर ब्लॉक में मरम्मत के काम सौंपें।|ഓരോ ബ്ലോക്കിലെയും ജോലികൾ ഏൽപ്പിക്കൂ.|ಪ್ರತಿ ಬ್ಲಾಕ್‌ನ ದುರಸ್ತಿ ಕೆಲಸಗಳನ್ನು ನಿಯೋಜಿಸಿ.

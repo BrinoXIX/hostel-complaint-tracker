@@ -46,6 +46,15 @@ async function setup(t) {
       "utf8",
     ),
   );
+  await db.exec(
+    readFileSync(
+      new URL(
+        "../supabase/migrations/202701010001_provision_staff.sql",
+        import.meta.url,
+      ),
+      "utf8",
+    ),
+  );
 }
 
 import sharp from "sharp";
@@ -150,6 +159,42 @@ test("hostel integration", async (t) => {
       assert.equal(stats.total, 15);
       assert.equal(stats.averageHours, 15);
       assert.equal(stats.staffRatings.length, 3);
+    },
+  );
+  await t.test(
+    "warden provisions staff without exposing credentials or creating wardens",
+    async () => {
+      const details = {
+        name: "New technician",
+        email: "NewStaff@example.edu",
+        hostelBlock: "D",
+        specialization: "Electrical",
+        password: "ExampleOnly!23",
+      };
+      const post = (token, payload = details) =>
+        call(token, "users/staff", "post").send(payload);
+      await post(owner).expect(403);
+      await post(tech).expect(403);
+      await post(admin, { ...details, role: "warden" }).expect(400);
+      await post(admin, { ...details, password: "short" }).expect(400);
+      const { body } = await post(admin).expect(201);
+      assert.equal(body.role, "staff");
+      assert.equal(body.passwordHash, undefined);
+      assert.equal(body.password, undefined);
+      await post(admin).expect(409);
+      const account = (await call(admin, "users/staff")).body.find(
+        (x) => x._id === body._id,
+      );
+      assert.equal(account.email, "newstaff@example.edu");
+      assert.equal(account.passwordHash, undefined);
+      const login = (role) =>
+        api
+          .post("/api/auth/login")
+          .send({ role, email: details.email, password: details.password });
+      await login("warden").expect(403);
+      const { token } = (await login("staff").expect(200)).body;
+      await call("Bearer " + token, "complaints/assigned").expect(200);
+      await post("Bearer " + token).expect(403);
     },
   );
   const data = {

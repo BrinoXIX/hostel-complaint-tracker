@@ -1,4 +1,4 @@
-import {hub} from "./hub.js";
+import { hub } from "./hub.js";
 import { createHmac, randomBytes } from "node:crypto";
 import { query } from "./db.js";
 import { fileURLToPath } from "node:url";
@@ -234,8 +234,33 @@ app.post("/api/auth/login", limiter, async (req, res) => {
   session(res, user);
 });
 app.use("/api", protect);
-app.use("/api/users/hub",hub(warden));
+app.use("/api/users/hub", hub(warden));
 app.get("/api/auth/me", (req, res) => res.json(req.user));
+app.post("/api/users/staff", warden, limiter, async (req, res) => {
+  const { password, ...fields } = z
+    .strictObject({
+      ...credentials,
+      name: str(80),
+      hostelBlock: str(30),
+      specialization: str(60),
+    })
+    .parse(req.body);
+  if (password.trim().length < 8)
+    fail(400, "Use at least eight non-padding characters.");
+  const [created] = await query(
+    "select hostel.provision_staff($1,$2,$3,$4,$5,$6) as id",
+    [
+      req.user.id,
+      fields.name,
+      fields.email,
+      await bcrypt.hash(password, 12),
+      fields.hostelBlock,
+      fields.specialization,
+    ],
+  );
+  if (!created?.id) fail(403, "Access denied");
+  res.status(201).json({ _id: created.id, ...fields, role: "staff" });
+});
 app.get("/api/users/staff", warden, async (req, res) =>
   res.json(await User.staff()),
 );

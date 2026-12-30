@@ -24,6 +24,7 @@ node --input-type=module -e "import fs from 'node:fs'; import crypto from 'node:
 psql postgres://localhost/hostel -v ON_ERROR_STOP=1 -f ../supabase/migrations/202612220001_hostel.sql
 psql postgres://localhost/hostel -v ON_ERROR_STOP=1 -f ../supabase/migrations/202612300001_verification.sql
 psql postgres://localhost/hostel -v ON_ERROR_STOP=1 -f ../supabase/migrations/202612310001_hub.sql
+psql postgres://localhost/hostel -v ON_ERROR_STOP=1 -f ../supabase/migrations/202701010001_provision_staff.sql
 npm run seed
 npm run dev
 ```
@@ -41,7 +42,7 @@ Open [the login page](http://localhost:5173/login). Vite proxies /api/ to port 5
 
 ## Access and appearance
 
-Select Student, Staff or Warden at sign-in. The registration page has no role selector. Legacy staff and warden registration links redirect to sign-in. Only students can register. The API rejects privileged signup requests with HTTP 403. Staff and wardens use accounts issued by hostel administration. Sign-in checks the selected role against the saved account after password verification. Dark mode is the default. The header switch saves your preference in this browser.
+Select Student, Staff or Warden at sign-in. The registration page has no role selector. Legacy staff and warden registration links redirect to sign-in. Only students can register. The API rejects privileged signup requests with HTTP 403. Wardens create staff accounts from Quick links → Add staff or Staff directory. They can use a generated password or set one and share it privately before closing the confirmation. Existing passwords cannot be retrieved. Only a database administrator can create wardens. Sign-in checks the selected role against the saved account after password verification. Dark mode is the default. The header switch saves your preference in this browser.
 
 ## Local demo accounts
 
@@ -81,7 +82,8 @@ Paths are relative to /api. Use JSON except for multipart submissions. Send `Aut
 | POST | /auth/register | Public | name, email, password, hostelBlock, roomNumber. Role is always student |
 | POST | /auth/login | Public | email, password |
 | GET | /auth/me | Signed in | Current profile |
-| GET | /users/staff | Warden | Names, blocks and specializations |
+| GET | /users/staff | Warden | Names, emails, blocks and specializations |
+| POST | /users/staff | Warden | Create a staff login with name, email, hostelBlock, specialization and password |
 | POST | /complaints | Student | Multipart title, description, hostelBlock, roomNumber, category, optional priority and photo. Returns complaint and optional warning |
 | GET | /complaints/my | Student | Own records |
 | GET | /complaints | Warden | All records |
