@@ -144,41 +144,21 @@ export async function receipt(c, user) {
     [
       ["Category", t(c.category)],
       c.resolvedAt
-        ? ["Fixed", date(c.resolvedAt)]
+        ? ["Resolved", date(c.resolvedAt)]
         : c.priority
           ? ["Priority", t(c.priority)]
           : ["Status", t(c.status)],
     ],
   ];
   rows.forEach((row, i) => {
-    const y = 814 + i * 139;
+    const y = 855 + i * 210;
     row.forEach(([key, value], j) => {
       const x = 90 + j * 551;
       label(key, x, y);
-      text(value, x, y + 54, 33, 680, ink, 493);
+      text(value, x, y + 65, 33, 680, ink, 493);
     });
-    box(90, y + 96, 1060, 2, 0, rule);
+    box(90, y + 130, 1060, 2, 0, rule);
   });
-  label("Status", 90, 1260);
-  box(235, 1330, 770, 7, 3, rule);
-  if (stage > 0) box(235, 1330, 385 * stage, 7, 3, blue);
-  stages.forEach((key, i) => {
-    const x = 235 + 385 * i;
-    box(x - 37, 1297, 74, 74, 37, white);
-    box(x - 30, 1304, 60, 60, 30, i <= stage ? blue : "#edf0f8");
-    if (i <= stage) {
-      g.beginPath();
-      g.moveTo(x - 12, 1334);
-      g.lineTo(x - 3, 1343);
-      g.lineTo(x + 13, 1325);
-      g.strokeStyle = white;
-      g.lineWidth = 5;
-      g.lineCap = "round";
-      g.stroke();
-    } else text(i + 1, x, 1343, 25, 700, muted, 45, "center");
-    text(t(key), x, 1425, 28, 700, i <= stage ? ink : muted, 290, "center");
-  });
-
   box(90, 1500, 1060, 180, 22, "#f1f4ff");
   text(t("Dashboard"), 130, 1560, 30, 750, blue, 740);
   text("resolv-campus.vercel.app", 130, 1602, 26, 600);
