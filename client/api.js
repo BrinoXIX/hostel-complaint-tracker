@@ -1,18 +1,20 @@
 import axios from "axios";
+// Discard the old shared login. Its owner cannot be inferred for any one tab.
+localStorage.removeItem("token");
 export const api = axios.create({
   baseURL: import.meta.env.VITE_API_URL || "/api",
   timeout: 30000,
 });
 api.interceptors.request.use((config) => {
-  if (localStorage.token)
-    config.headers.Authorization = "Bearer " + localStorage.token;
+  if (sessionStorage.token)
+    config.headers.Authorization = "Bearer " + sessionStorage.token;
   return config;
 });
 api.interceptors.response.use(
   (r) => r,
   (err) => {
     if (err.response?.status === 401 && err.config.url !== "/auth/login") {
-      localStorage.removeItem("token");
+      sessionStorage.removeItem("token");
       location.replace("/login");
     }
     return Promise.reject(err);

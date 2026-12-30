@@ -132,7 +132,7 @@ Run npm ci in both server and client. Run npm test and npm run build from the re
 
 ## Operational notes
 
-Use platform-level rate limiting in addition to the per-instance login limiter. The browser stores bearer tokens locally. Maintain CSP, use HTTPS, log out on shared devices, and restrict public registration as needed before collecting real student data. Keep scheduled backups and review storage and function quotas. Vercel builds the main branch automatically for the resolv project.
+Use platform-level rate limiting in addition to the per-instance login limiter. Each tab stores its bearer token in sessionStorage. Refreshing preserves the tab’s account and signing out affects only that tab. Maintain CSP, use HTTPS, log out on shared devices, and restrict public registration as needed before collecting real student data. Keep scheduled backups and review storage and function quotas. Vercel builds the main branch automatically for the resolv project.
 
 ## Student email verification
 

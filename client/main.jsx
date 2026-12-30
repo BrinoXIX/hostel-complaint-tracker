@@ -95,7 +95,7 @@ function Auth({ register = false }) {
         setError("Select the sign-in tab for your account.");
         return;
       }
-      localStorage.setItem("token", data.token);
+      sessionStorage.setItem("token", data.token);
       setUser(data.user);
     } catch (err) {
       setError(errorText(err));
@@ -316,7 +316,7 @@ function ProtectedRoute({ role, analytics }) {
       <Top
         user={user}
         logout={() => {
-          localStorage.removeItem("token");
+          sessionStorage.removeItem("token");
           setUser(null);
         }}
       />
@@ -335,9 +335,9 @@ function ProtectedRoute({ role, analytics }) {
 }
 function App() {
   const [user, setUser] = useState(null),
-    [loading, setLoading] = useState(!!localStorage.token);
+    [loading, setLoading] = useState(!!sessionStorage.token);
   useEffect(() => {
-    if (localStorage.token)
+    if (sessionStorage.token)
       api
         .get("/auth/me")
         .then((r) => setUser(r.data))
